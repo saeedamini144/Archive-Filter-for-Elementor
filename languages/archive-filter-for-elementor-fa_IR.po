@@ -1,0 +1,586 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Archive Filter for Elementor 1.1.1
+"
+"MIME-Version: 1.0
+"
+"Content-Type: text/plain; charset=UTF-8
+"
+"Content-Transfer-Encoding: 8bit
+"
+"Plural-Forms: nplurals=2; plural=(n > 1);
+"
+"X-Domain: archive-filter-for-elementor
+"
+"
+"
+"Language: fa_IR
+"
+
+msgid "The “Product Archive Filter” widget requires the Elementor plugin to be installed and active."
+msgstr "برای استفاده از ویجت «فیلتر آرشیو محصولات» باید افزونه المنتور نصب و فعال باشد."
+
+msgid "The “Product Archive Filter” widget requires the WooCommerce plugin to be installed and active."
+msgstr "برای استفاده از ویجت «فیلتر آرشیو محصولات» باید افزونه ووکامرس نصب و فعال باشد."
+
+msgid "The filter session has expired. Please refresh the page."
+msgstr "نشست فیلتر منقضی شده است. صفحه را تازه‌سازی کنید."
+
+msgid "Please refresh the page to load products."
+msgstr "برای دریافت محصولات، صفحه را تازه‌سازی کنید."
+
+msgid "Displaying products failed. Please try again."
+msgstr "نمایش محصولات ناموفق بود. دوباره تلاش کنید."
+
+msgid "Product Filter"
+msgstr "فیلتر محصولات"
+
+msgid "Product Archive Filter"
+msgstr "فیلتر آرشیو محصولات"
+
+msgid "Default (manual)"
+msgstr "پیش‌فرض (دستی)"
+
+msgid "Best selling"
+msgstr "پرفروش‌ترین"
+
+msgid "Top rated"
+msgstr "بیشترین امتیاز"
+
+msgid "Newest"
+msgstr "جدیدترین"
+
+msgid "Price: low to high"
+msgstr "ارزان‌ترین"
+
+msgid "Price: high to low"
+msgstr "گران‌ترین"
+
+msgid "Product categories"
+msgstr "دسته‌بندی محصولات"
+
+msgid "Connection & Behavior"
+msgstr "اتصال و رفتار"
+
+msgid "Product cards selector"
+msgstr "انتخابگر کارت‌های محصول"
+
+msgid "If left empty, the widget automatically finds the nearest product loop (Loop Grid, Loop Carousel or ul.products). For pages with several loops, enter the selector of the products container."
+msgstr "اگر خالی بماند، ویجت نزدیک‌ترین لوپ محصولات (Loop Grid، Loop Carousel یا ul.products) را خودکار پیدا می‌کند. برای چند لوپ، سلکتور کانتینر محصولات را وارد کنید."
+
+msgid "Filters layout"
+msgstr "نحوه نمایش فیلترها"
+
+msgid "Dropdown (opens on button click)"
+msgstr "کشویی (باز شدن با کلیک روی دکمه)"
+
+msgid "Vertical (always open)"
+msgstr "عمودی (همیشه باز)"
+
+msgid "Apply filters automatically"
+msgstr "اعمال خودکار فیلترها"
+
+msgid "Apply filters on every option change, without needing the “Apply” button."
+msgstr "با هر تغییر در گزینه‌ها، فیلترها بدون نیاز به دکمه «اعمال» اجرا شوند."
+
+msgid "Close panel after applying"
+msgstr "بستن پنل بعد از اعمال"
+
+msgid "User Experience & Pagination"
+msgstr "تجربه کاربری و صفحه‌بندی"
+
+msgid "Products per page"
+msgstr "محصولات هر صفحه"
+
+msgid "Pagination"
+msgstr "صفحه‌بندی"
+
+msgid "Show more"
+msgstr "نمایش بیشتر"
+
+msgid "Previous / next page"
+msgstr "صفحه قبل و بعد"
+
+msgid "Save filters in the page URL"
+msgstr "ذخیره فیلترها در آدرس صفحه"
+
+msgid "Options before “Show more”"
+msgstr "گزینه‌ها پیش از «نمایش بیشتر»"
+
+msgid "Attributes shown as buttons"
+msgstr "ویژگی‌ها با نمایش دکمه‌ای"
+
+msgid "Attribute"
+msgstr "ویژگی"
+
+msgid "Option slug"
+msgstr "اسلاگ گزینه"
+
+msgid "Color"
+msgstr "رنگ"
+
+msgid "Option color swatches"
+msgstr "نمونه‌رنگ گزینه‌ها"
+
+msgid "Chips & Mobile Panel"
+msgstr "برچسب‌ها و پنل موبایل"
+
+msgid "Accent color"
+msgstr "رنگ اصلی"
+
+msgid "Background"
+msgstr "پس‌زمینه"
+
+msgid "Text color"
+msgstr "رنگ متن"
+
+msgid "Border color"
+msgstr "رنگ حاشیه"
+
+msgid "Categories"
+msgstr "دسته‌بندی‌ها"
+
+msgid "Show category bar"
+msgstr "نمایش نوار دسته‌بندی"
+
+msgid "Category taxonomy"
+msgstr "تاکسونومی دسته‌بندی"
+
+msgid "Only these categories"
+msgstr "فقط این دسته‌ها"
+
+msgid "Comma-separated category IDs or slugs. Empty = all categories."
+msgstr "شناسه یا اسلاگ دسته‌ها را با کاما جدا کنید. خالی = همه دسته‌ها."
+
+msgid "Exclude these categories"
+msgstr "حذف این دسته‌ها"
+
+msgid "Comma-separated category IDs or slugs."
+msgstr "شناسه یا اسلاگ دسته‌ها را با کاما جدا کنید."
+
+msgid "Order by"
+msgstr "ترتیب بر اساس"
+
+msgid "Name"
+msgstr "نام"
+
+msgid "Product count"
+msgstr "تعداد محصول"
+
+msgid "ID"
+msgstr "شناسه"
+
+msgid "Order direction"
+msgstr "جهت ترتیب"
+
+msgid "Ascending"
+msgstr "صعودی"
+
+msgid "Descending"
+msgstr "نزولی"
+
+msgid "Hide empty categories"
+msgstr "پنهان کردن دسته‌های خالی"
+
+msgid "Maximum number of categories"
+msgstr "حداکثر تعداد دسته"
+
+msgid "Zero = no limit. Set this number if the category bar gets too long; on mobile the bar scrolls horizontally."
+msgstr "صفر = بدون محدودیت. اگر نوار دسته‌ها طولانی شد، این عدد را تنظیم کنید؛ نوار روی موبایل اسکرول افقی می‌شود."
+
+msgid "Show product count in categories"
+msgstr "نمایش تعداد محصول در دسته‌ها"
+
+msgid "Results Bar & Sorting"
+msgstr "نوار نتایج و مرتب‌سازی"
+
+msgid "Show results count"
+msgstr "نمایش شمارش نتایج"
+
+msgid "Results count text"
+msgstr "متن شمارش نتایج"
+
+msgid "Showing {shown} products from {categories} categories"
+msgstr "نمایش {shown} محصول از {categories} دسته‌بندی"
+
+msgid "Placeholders: {shown} number shown, {total} total results, {categories} number of categories."
+msgstr "پلیس‌هولدرها: {shown} تعداد نمایش‌داده‌شده، {total} کل نتایج، {categories} تعداد دسته‌بندی."
+
+msgid "Show sorting"
+msgstr "نمایش مرتب‌سازی"
+
+msgid "Sorting options"
+msgstr "گزینه‌های مرتب‌سازی"
+
+msgid "Default sorting"
+msgstr "مرتب‌سازی پیش‌فرض"
+
+msgid "Sorting label"
+msgstr "برچسب مرتب‌سازی"
+
+msgid "Sort by:"
+msgstr "مرتب‌سازی:"
+
+msgid "Show filters button"
+msgstr "نمایش دکمه فیلترها"
+
+msgid "Filters button text"
+msgstr "متن دکمه فیلترها"
+
+msgid "Filters"
+msgstr "فیلترها"
+
+msgid "Filters button icon"
+msgstr "آیکون دکمه فیلترها"
+
+msgid "Attribute filters"
+msgstr "فیلتر ویژگی‌ها (Attributes)"
+
+msgid "WooCommerce attributes displayed as checkboxes."
+msgstr "ویژگی‌هایی از ووکامرس که به‌صورت چک‌باکس نمایش داده می‌شوند."
+
+msgid "Category filter in panel"
+msgstr "فیلتر دسته‌بندی در پنل"
+
+msgid "Price filter"
+msgstr "فیلتر قیمت"
+
+msgid "Slider maximum price"
+msgstr "سقف قیمت اسلایدر"
+
+msgid "Zero = automatically use the highest product price in the store."
+msgstr "صفر = بیشترین قیمت محصولات فروشگاه به‌صورت خودکار."
+
+msgid "Price slider step"
+msgstr "گام اسلایدر قیمت"
+
+msgid "Stock status filter"
+msgstr "فیلتر وضعیت موجودی"
+
+msgid "On-sale products filter"
+msgstr "فیلتر محصولات تخفیف‌دار"
+
+msgid "Featured products filter"
+msgstr "فیلتر محصولات ویژه"
+
+msgid "Show result count next to each option"
+msgstr "نمایش تعداد نتایج کنار هر گزینه"
+
+msgid "Counts are updated live after each filtering."
+msgstr "تعدادها پس از هر بار فیلتر کردن به‌صورت زنده به‌روزرسانی می‌شوند."
+
+msgid "Options order"
+msgstr "ترتیب گزینه‌ها"
+
+msgid "Options order direction"
+msgstr "جهت ترتیب گزینه‌ها"
+
+msgid "Texts"
+msgstr "متن‌ها"
+
+msgid "Categories “All” button"
+msgstr "دکمه «همه» دسته‌ها"
+
+msgid "All"
+msgstr "همه"
+
+msgid "Category group title"
+msgstr "عنوان گروه دسته‌بندی"
+
+msgid "Category"
+msgstr "دسته‌بندی"
+
+msgid "Price group title"
+msgstr "عنوان گروه قیمت"
+
+msgid "Price range ({currency})"
+msgstr "محدوده قیمت ({currency})"
+
+msgid "Text between the two price inputs"
+msgstr "متن بین دو ورودی قیمت"
+
+msgid "to"
+msgstr "تا"
+
+msgid "Price slider caption"
+msgstr "زیرنویس اسلایدر قیمت"
+
+msgid "Up to {max} {currency}"
+msgstr "تا {max} {currency}"
+
+msgid "Stock group title"
+msgstr "عنوان گروه موجودی"
+
+msgid "Stock status"
+msgstr "وضعیت موجودی"
+
+msgid "Stock “All” option"
+msgstr "گزینه «همه» موجودی"
+
+msgid "“In stock” option"
+msgstr "گزینه «موجود»"
+
+msgid "In stock"
+msgstr "موجود"
+
+msgid "“Out of stock” option"
+msgstr "گزینه «ناموجود»"
+
+msgid "Out of stock"
+msgstr "ناموجود"
+
+msgid "Other group title"
+msgstr "عنوان گروه سایر"
+
+msgid "Other"
+msgstr "سایر"
+
+msgid "On-sale label"
+msgstr "برچسب تخفیف‌دار"
+
+msgid "On-sale products only"
+msgstr "فقط محصولات تخفیف‌دار"
+
+msgid "Featured products label"
+msgstr "برچسب محصولات ویژه"
+
+msgid "Featured products only"
+msgstr "فقط محصولات ویژه"
+
+msgid "Apply button text"
+msgstr "متن دکمه اعمال"
+
+msgid "Apply filters"
+msgstr "اعمال فیلتر"
+
+msgid "Clear button text"
+msgstr "متن دکمه پاک کردن"
+
+msgid "Clear all"
+msgstr "پاک کردن همه"
+
+msgid "Panel footer text"
+msgstr "متن پایین پنل"
+
+msgid "Filters are applied without reloading the page."
+msgstr "فیلترها بدون بارگذاری مجدد صفحه اعمال می‌شوند."
+
+msgid "“No results found” text"
+msgstr "متن «نتیجه‌ای یافت نشد»"
+
+msgid "No products match these filters."
+msgstr "محصولی با این فیلترها پیدا نشد."
+
+msgid "Text when results are on other pages"
+msgstr "متن وقتی نتیجه‌ها در صفحه‌های دیگرند"
+
+msgid "Matching products are on other result pages; increase the products per page to see them all."
+msgstr "محصولات منطبق در صفحه‌های دیگر نتایج قرار دارند؛ برای دیدن همه آن‌ها تعداد محصولات هر صفحه را افزایش دهید."
+
+msgid "Category Bar"
+msgstr "نوار دسته‌بندی"
+
+msgid "Spacing between categories"
+msgstr "فاصله بین دسته‌ها"
+
+msgid "Margin"
+msgstr "فاصله بیرونی"
+
+msgid "Buttons padding"
+msgstr "فاصله داخلی دکمه‌ها"
+
+msgid "Border radius"
+msgstr "گردی گوشه‌ها"
+
+msgid "Normal"
+msgstr "عادی"
+
+msgid "Background color"
+msgstr "رنگ پس‌زمینه"
+
+msgid "Hover"
+msgstr "هاور"
+
+msgid "Active"
+msgstr "فعال"
+
+msgid "Results Bar"
+msgstr "نوار نتایج"
+
+msgid "Padding"
+msgstr "فاصله داخلی"
+
+msgid "Results count"
+msgstr "شمارش نتایج"
+
+msgid "Numbers color"
+msgstr "رنگ اعداد"
+
+msgid "Sorting"
+msgstr "مرتب‌سازی"
+
+msgid "Select background"
+msgstr "پس‌زمینه سلکت"
+
+msgid "Select border radius"
+msgstr "گردی سلکت"
+
+msgid "Filters Button"
+msgstr "دکمه فیلترها"
+
+msgid "Text & icon color"
+msgstr "رنگ متن و آیکون"
+
+msgid "Background (hover)"
+msgstr "پس‌زمینه (هاور)"
+
+msgid "Icon size"
+msgstr "اندازه آیکون"
+
+msgid "Filters Panel"
+msgstr "پنل فیلترها"
+
+msgid "Columns"
+msgstr "تعداد ستون‌ها"
+
+msgid "Columns gap"
+msgstr "فاصله ستون‌ها"
+
+msgid "Group titles"
+msgstr "عنوان گروه‌ها"
+
+msgid "Title color"
+msgstr "رنگ عنوان"
+
+msgid "Options"
+msgstr "گزینه‌ها"
+
+msgid "Spacing between options"
+msgstr "فاصله بین گزینه‌ها"
+
+msgid "Checkbox size"
+msgstr "اندازه چک‌باکس"
+
+msgid "Checkbox border color"
+msgstr "رنگ حاشیه چک‌باکس"
+
+msgid "Checked checkbox color"
+msgstr "رنگ چک‌باکس فعال"
+
+msgid "Checkbox border radius"
+msgstr "گردی چک‌باکس"
+
+msgid "Result count color"
+msgstr "رنگ تعداد نتایج"
+
+msgid "Stock chips"
+msgstr "چیپ‌های موجودی"
+
+msgid "Active background"
+msgstr "پس‌زمینه فعال"
+
+msgid "Active text color"
+msgstr "رنگ متن فعال"
+
+msgid "Chip padding"
+msgstr "فاصله داخلی چیپ"
+
+msgid "Panel footer"
+msgstr "پاورقی پنل"
+
+msgid "Divider color"
+msgstr "رنگ خط جداکننده"
+
+msgid "Footer padding"
+msgstr "فاصله داخلی پاورقی"
+
+msgid "Footer text color"
+msgstr "رنگ متن پاورقی"
+
+msgid "Inputs background"
+msgstr "پس‌زمینه ورودی‌ها"
+
+msgid "Inputs text color"
+msgstr "رنگ متن ورودی‌ها"
+
+msgid "Inputs border color"
+msgstr "رنگ حاشیه ورودی‌ها"
+
+msgid "Inputs border radius"
+msgstr "گردی ورودی‌ها"
+
+msgid "Slider rail color"
+msgstr "رنگ ریل اسلایدر"
+
+msgid "Selected range color"
+msgstr "رنگ بخش انتخاب‌شده"
+
+msgid "Handles color"
+msgstr "رنگ دستگیره‌ها"
+
+msgid "Handles size"
+msgstr "اندازه دستگیره‌ها"
+
+msgid "Panel Buttons"
+msgstr "دکمه‌های پنل"
+
+msgid "Apply filters button"
+msgstr "دکمه اعمال فیلتر"
+
+msgid "Clear button"
+msgstr "دکمه پاک کردن"
+
+msgid "Clear all filters"
+msgstr "پاک‌کردن همه"
+
+msgid "Remove"
+msgstr "حذف"
+
+msgid "Price range"
+msgstr "محدوده قیمت"
+
+msgid "Loading products…"
+msgstr "در حال دریافت محصولات…"
+
+msgid "Search options…"
+msgstr "جست‌وجوی گزینه‌ها…"
+
+msgid "Show less"
+msgstr "نمایش کمتر"
+
+msgid "Previous page"
+msgstr "صفحه قبل"
+
+msgid "Next page"
+msgstr "صفحه بعد"
+
+msgid "Close filters"
+msgstr "بستن فیلترها"
+
+msgid "Show {count} products"
+msgstr "نمایش {count} محصول"
+
+msgid "Remove price limit"
+msgstr "حذف محدودیت قیمت"
+
+msgid "Products did not finish loading. Please apply the filters again."
+msgstr "بارگذاری محصولات کامل نشد. دوباره اعمال فیلتر را بزنید."
+
+msgid "Loading results failed. Please try again."
+msgstr "دریافت نتایج ناموفق بود. دوباره تلاش کنید."
+
+msgid "Minimum price"
+msgstr "حداقل قیمت"
+
+msgid "Maximum price"
+msgstr "حداکثر قیمت"
+
+msgid "Elementor “Product Archive Filter” widget for WooCommerce: categories, attribute filters, price, stock status and sorting; compatible with Loop Grid, Loop Carousel and any product card layout."
+msgstr "ویجت المنتوری «فیلتر آرشیو محصولات» برای ووکامرس: دسته‌بندی‌ها، فیلتر ویژگی‌ها، قیمت، موجودی و مرتب‌سازی؛ سازگار با Loop Grid، Loop Carousel و هر نمایش کارت محصول."
+
+msgid "Archive Filter for Elementor requires WooCommerce. Please install and activate WooCommerce first, then activate this plugin."
+msgstr "افزونه «فیلتر آرشیو محصولات برای المنتور» به ووکامرس نیاز دارد. ابتدا ووکامرس را نصب و فعال کنید، سپس این افزونه را فعال کنید."
+
+msgid "Plugin activation failed"
+msgstr "فعال‌سازی افزونه ناموفق بود"
+

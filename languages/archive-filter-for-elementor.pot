@@ -1,0 +1,582 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Archive Filter for Elementor 1.1.1
+"
+"MIME-Version: 1.0
+"
+"Content-Type: text/plain; charset=UTF-8
+"
+"Content-Transfer-Encoding: 8bit
+"
+"Plural-Forms: nplurals=2; plural=(n > 1);
+"
+"X-Domain: archive-filter-for-elementor
+"
+
+msgid "The “Product Archive Filter” widget requires the Elementor plugin to be installed and active."
+msgstr ""
+
+msgid "The “Product Archive Filter” widget requires the WooCommerce plugin to be installed and active."
+msgstr ""
+
+msgid "The filter session has expired. Please refresh the page."
+msgstr ""
+
+msgid "Please refresh the page to load products."
+msgstr ""
+
+msgid "Displaying products failed. Please try again."
+msgstr ""
+
+msgid "Product Filter"
+msgstr ""
+
+msgid "Product Archive Filter"
+msgstr ""
+
+msgid "Default (manual)"
+msgstr ""
+
+msgid "Best selling"
+msgstr ""
+
+msgid "Top rated"
+msgstr ""
+
+msgid "Newest"
+msgstr ""
+
+msgid "Price: low to high"
+msgstr ""
+
+msgid "Price: high to low"
+msgstr ""
+
+msgid "Product categories"
+msgstr ""
+
+msgid "Connection & Behavior"
+msgstr ""
+
+msgid "Product cards selector"
+msgstr ""
+
+msgid "If left empty, the widget automatically finds the nearest product loop (Loop Grid, Loop Carousel or ul.products). For pages with several loops, enter the selector of the products container."
+msgstr ""
+
+msgid "Filters layout"
+msgstr ""
+
+msgid "Dropdown (opens on button click)"
+msgstr ""
+
+msgid "Vertical (always open)"
+msgstr ""
+
+msgid "Apply filters automatically"
+msgstr ""
+
+msgid "Apply filters on every option change, without needing the “Apply” button."
+msgstr ""
+
+msgid "Close panel after applying"
+msgstr ""
+
+msgid "User Experience & Pagination"
+msgstr ""
+
+msgid "Products per page"
+msgstr ""
+
+msgid "Pagination"
+msgstr ""
+
+msgid "Show more"
+msgstr ""
+
+msgid "Previous / next page"
+msgstr ""
+
+msgid "Save filters in the page URL"
+msgstr ""
+
+msgid "Options before “Show more”"
+msgstr ""
+
+msgid "Attributes shown as buttons"
+msgstr ""
+
+msgid "Attribute"
+msgstr ""
+
+msgid "Option slug"
+msgstr ""
+
+msgid "Color"
+msgstr ""
+
+msgid "Option color swatches"
+msgstr ""
+
+msgid "Chips & Mobile Panel"
+msgstr ""
+
+msgid "Accent color"
+msgstr ""
+
+msgid "Background"
+msgstr ""
+
+msgid "Text color"
+msgstr ""
+
+msgid "Border color"
+msgstr ""
+
+msgid "Categories"
+msgstr ""
+
+msgid "Show category bar"
+msgstr ""
+
+msgid "Category taxonomy"
+msgstr ""
+
+msgid "Only these categories"
+msgstr ""
+
+msgid "Comma-separated category IDs or slugs. Empty = all categories."
+msgstr ""
+
+msgid "Exclude these categories"
+msgstr ""
+
+msgid "Comma-separated category IDs or slugs."
+msgstr ""
+
+msgid "Order by"
+msgstr ""
+
+msgid "Name"
+msgstr ""
+
+msgid "Product count"
+msgstr ""
+
+msgid "ID"
+msgstr ""
+
+msgid "Order direction"
+msgstr ""
+
+msgid "Ascending"
+msgstr ""
+
+msgid "Descending"
+msgstr ""
+
+msgid "Hide empty categories"
+msgstr ""
+
+msgid "Maximum number of categories"
+msgstr ""
+
+msgid "Zero = no limit. Set this number if the category bar gets too long; on mobile the bar scrolls horizontally."
+msgstr ""
+
+msgid "Show product count in categories"
+msgstr ""
+
+msgid "Results Bar & Sorting"
+msgstr ""
+
+msgid "Show results count"
+msgstr ""
+
+msgid "Results count text"
+msgstr ""
+
+msgid "Showing {shown} products from {categories} categories"
+msgstr ""
+
+msgid "Placeholders: {shown} number shown, {total} total results, {categories} number of categories."
+msgstr ""
+
+msgid "Show sorting"
+msgstr ""
+
+msgid "Sorting options"
+msgstr ""
+
+msgid "Default sorting"
+msgstr ""
+
+msgid "Sorting label"
+msgstr ""
+
+msgid "Sort by:"
+msgstr ""
+
+msgid "Show filters button"
+msgstr ""
+
+msgid "Filters button text"
+msgstr ""
+
+msgid "Filters"
+msgstr ""
+
+msgid "Filters button icon"
+msgstr ""
+
+msgid "Attribute filters"
+msgstr ""
+
+msgid "WooCommerce attributes displayed as checkboxes."
+msgstr ""
+
+msgid "Category filter in panel"
+msgstr ""
+
+msgid "Price filter"
+msgstr ""
+
+msgid "Slider maximum price"
+msgstr ""
+
+msgid "Zero = automatically use the highest product price in the store."
+msgstr ""
+
+msgid "Price slider step"
+msgstr ""
+
+msgid "Stock status filter"
+msgstr ""
+
+msgid "On-sale products filter"
+msgstr ""
+
+msgid "Featured products filter"
+msgstr ""
+
+msgid "Show result count next to each option"
+msgstr ""
+
+msgid "Counts are updated live after each filtering."
+msgstr ""
+
+msgid "Options order"
+msgstr ""
+
+msgid "Options order direction"
+msgstr ""
+
+msgid "Texts"
+msgstr ""
+
+msgid "Categories “All” button"
+msgstr ""
+
+msgid "All"
+msgstr ""
+
+msgid "Category group title"
+msgstr ""
+
+msgid "Category"
+msgstr ""
+
+msgid "Price group title"
+msgstr ""
+
+msgid "Price range ({currency})"
+msgstr ""
+
+msgid "Text between the two price inputs"
+msgstr ""
+
+msgid "to"
+msgstr ""
+
+msgid "Price slider caption"
+msgstr ""
+
+msgid "Up to {max} {currency}"
+msgstr ""
+
+msgid "Stock group title"
+msgstr ""
+
+msgid "Stock status"
+msgstr ""
+
+msgid "Stock “All” option"
+msgstr ""
+
+msgid "“In stock” option"
+msgstr ""
+
+msgid "In stock"
+msgstr ""
+
+msgid "“Out of stock” option"
+msgstr ""
+
+msgid "Out of stock"
+msgstr ""
+
+msgid "Other group title"
+msgstr ""
+
+msgid "Other"
+msgstr ""
+
+msgid "On-sale label"
+msgstr ""
+
+msgid "On-sale products only"
+msgstr ""
+
+msgid "Featured products label"
+msgstr ""
+
+msgid "Featured products only"
+msgstr ""
+
+msgid "Apply button text"
+msgstr ""
+
+msgid "Apply filters"
+msgstr ""
+
+msgid "Clear button text"
+msgstr ""
+
+msgid "Clear all"
+msgstr ""
+
+msgid "Panel footer text"
+msgstr ""
+
+msgid "Filters are applied without reloading the page."
+msgstr ""
+
+msgid "“No results found” text"
+msgstr ""
+
+msgid "No products match these filters."
+msgstr ""
+
+msgid "Text when results are on other pages"
+msgstr ""
+
+msgid "Matching products are on other result pages; increase the products per page to see them all."
+msgstr ""
+
+msgid "Category Bar"
+msgstr ""
+
+msgid "Spacing between categories"
+msgstr ""
+
+msgid "Margin"
+msgstr ""
+
+msgid "Buttons padding"
+msgstr ""
+
+msgid "Border radius"
+msgstr ""
+
+msgid "Normal"
+msgstr ""
+
+msgid "Background color"
+msgstr ""
+
+msgid "Hover"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Results Bar"
+msgstr ""
+
+msgid "Padding"
+msgstr ""
+
+msgid "Results count"
+msgstr ""
+
+msgid "Numbers color"
+msgstr ""
+
+msgid "Sorting"
+msgstr ""
+
+msgid "Select background"
+msgstr ""
+
+msgid "Select border radius"
+msgstr ""
+
+msgid "Filters Button"
+msgstr ""
+
+msgid "Text & icon color"
+msgstr ""
+
+msgid "Background (hover)"
+msgstr ""
+
+msgid "Icon size"
+msgstr ""
+
+msgid "Filters Panel"
+msgstr ""
+
+msgid "Columns"
+msgstr ""
+
+msgid "Columns gap"
+msgstr ""
+
+msgid "Group titles"
+msgstr ""
+
+msgid "Title color"
+msgstr ""
+
+msgid "Options"
+msgstr ""
+
+msgid "Spacing between options"
+msgstr ""
+
+msgid "Checkbox size"
+msgstr ""
+
+msgid "Checkbox border color"
+msgstr ""
+
+msgid "Checked checkbox color"
+msgstr ""
+
+msgid "Checkbox border radius"
+msgstr ""
+
+msgid "Result count color"
+msgstr ""
+
+msgid "Stock chips"
+msgstr ""
+
+msgid "Active background"
+msgstr ""
+
+msgid "Active text color"
+msgstr ""
+
+msgid "Chip padding"
+msgstr ""
+
+msgid "Panel footer"
+msgstr ""
+
+msgid "Divider color"
+msgstr ""
+
+msgid "Footer padding"
+msgstr ""
+
+msgid "Footer text color"
+msgstr ""
+
+msgid "Inputs background"
+msgstr ""
+
+msgid "Inputs text color"
+msgstr ""
+
+msgid "Inputs border color"
+msgstr ""
+
+msgid "Inputs border radius"
+msgstr ""
+
+msgid "Slider rail color"
+msgstr ""
+
+msgid "Selected range color"
+msgstr ""
+
+msgid "Handles color"
+msgstr ""
+
+msgid "Handles size"
+msgstr ""
+
+msgid "Panel Buttons"
+msgstr ""
+
+msgid "Apply filters button"
+msgstr ""
+
+msgid "Clear button"
+msgstr ""
+
+msgid "Clear all filters"
+msgstr ""
+
+msgid "Remove"
+msgstr ""
+
+msgid "Price range"
+msgstr ""
+
+msgid "Loading products…"
+msgstr ""
+
+msgid "Search options…"
+msgstr ""
+
+msgid "Show less"
+msgstr ""
+
+msgid "Previous page"
+msgstr ""
+
+msgid "Next page"
+msgstr ""
+
+msgid "Close filters"
+msgstr ""
+
+msgid "Show {count} products"
+msgstr ""
+
+msgid "Remove price limit"
+msgstr ""
+
+msgid "Products did not finish loading. Please apply the filters again."
+msgstr ""
+
+msgid "Loading results failed. Please try again."
+msgstr ""
+
+msgid "Minimum price"
+msgstr ""
+
+msgid "Maximum price"
+msgstr ""
+
+msgid "Elementor “Product Archive Filter” widget for WooCommerce: categories, attribute filters, price, stock status and sorting; compatible with Loop Grid, Loop Carousel and any product card layout."
+msgstr ""
+
+msgid "Archive Filter for Elementor requires WooCommerce. Please install and activate WooCommerce first, then activate this plugin."
+msgstr ""
+
+msgid "Plugin activation failed"
+msgstr ""
+
