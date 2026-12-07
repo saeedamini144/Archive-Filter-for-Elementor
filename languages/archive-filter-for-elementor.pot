@@ -1,17 +1,11 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Archive Filter for Elementor 1.1.1
-"
-"MIME-Version: 1.0
-"
-"Content-Type: text/plain; charset=UTF-8
-"
-"Content-Transfer-Encoding: 8bit
-"
-"Plural-Forms: nplurals=2; plural=(n > 1);
-"
-"X-Domain: archive-filter-for-elementor
-"
+"Project-Id-Version: Archive Filter for Elementor 1.1.1\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Domain: archive-filter-for-elementor\n"
 
 msgid "The “Product Archive Filter” widget requires the Elementor plugin to be installed and active."
 msgstr ""
@@ -557,6 +551,21 @@ msgid "Show {count} products"
 msgstr ""
 
 msgid "Remove price limit"
+msgstr ""
+
+#. translators: {selector} is the CSS selector entered in the widget settings.
+msgid "The selector \"{selector}\" is not a valid CSS selector."
+msgstr ""
+
+#. translators: {selector} is the CSS selector entered in the widget settings.
+msgid "No element matches the product cards selector \"{selector}\". The filter is using the automatically detected product loop instead. Fix or clear the selector in Connection & Behavior."
+msgstr ""
+
+#. translators: {selector} is the CSS selector entered in the widget settings.
+msgid "No element matches the product cards selector \"{selector}\", and no product loop was found automatically. The filter will not work until this is fixed in Connection & Behavior."
+msgstr ""
+
+msgid "No product loop was found on this page. Add a Loop Grid or products widget, or enter the product cards selector in Connection & Behavior."
 msgstr ""
 
 msgid "Products did not finish loading. Please apply the filters again."

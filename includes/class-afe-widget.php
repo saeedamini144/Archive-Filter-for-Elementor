@@ -1168,8 +1168,12 @@ class AFE_Widget extends Widget_Base {
 						'max' => 5,
 					),
 				),
-				'default'   => array( 'size' => 4 ),
-				'selectors' => array(
+				// Each device needs its own default: Elementor copies 'default'
+				// to every breakpoint, which squeezed 4 columns onto phones.
+				'default'        => array( 'size' => 4 ),
+				'tablet_default' => array( 'size' => 2 ),
+				'mobile_default' => array( 'size' => 1 ),
+				'selectors'      => array(
 					'{{WRAPPER}} .afe__panel-inner' => 'grid-template-columns: repeat({{SIZE}}, minmax(0, 1fr));',
 				),
 			)
@@ -1187,8 +1191,10 @@ class AFE_Widget extends Widget_Base {
 						'max' => 80,
 					),
 				),
-				'default'    => array( 'size' => 28 ),
-				'selectors'  => array(
+				'default'        => array( 'size' => 28 ),
+				'tablet_default' => array( 'size' => 22 ),
+				'mobile_default' => array( 'size' => 22 ),
+				'selectors'      => array(
 					'{{WRAPPER}} .afe__panel-inner' => 'gap: {{SIZE}}{{UNIT}};',
 				),
 			)
@@ -1920,6 +1926,13 @@ class AFE_Widget extends Widget_Base {
 				'close' => __( 'Close filters', 'archive-filter-for-elementor' ),
 				'apply' => __( 'Show {count} products', 'archive-filter-for-elementor' ),
 				'removePrice' => __( 'Remove price limit', 'archive-filter-for-elementor' ),
+				/* translators: {selector} is the CSS selector entered in the widget settings. */
+				'targetInvalid' => __( 'The selector "{selector}" is not a valid CSS selector.', 'archive-filter-for-elementor' ),
+				/* translators: {selector} is the CSS selector entered in the widget settings. */
+				'targetFallback' => __( 'No element matches the product cards selector "{selector}". The filter is using the automatically detected product loop instead. Fix or clear the selector in Connection & Behavior.', 'archive-filter-for-elementor' ),
+				/* translators: {selector} is the CSS selector entered in the widget settings. */
+				'targetMissing' => __( 'No element matches the product cards selector "{selector}", and no product loop was found automatically. The filter will not work until this is fixed in Connection & Behavior.', 'archive-filter-for-elementor' ),
+				'targetNone' => __( 'No product loop was found on this page. Add a Loop Grid or products widget, or enter the product cards selector in Connection & Behavior.', 'archive-filter-for-elementor' ),
 			),
 			'ajax'            => admin_url( 'admin-ajax.php' ),
 			'nonce'           => wp_create_nonce( 'afe_filter' ),

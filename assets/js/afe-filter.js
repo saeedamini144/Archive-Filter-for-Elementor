@@ -68,6 +68,25 @@
 	}
 
 	/**
+	 * Whether the page is rendered inside the Elementor editor preview.
+	 *
+	 * @return {boolean}
+	 */
+	function isEditMode() {
+		var front = window.elementorFrontend;
+
+		if (front && typeof front.isEditMode === 'function') {
+			try {
+				return !!front.isEditMode();
+			} catch (error) {
+				/* fall through to the body class */
+			}
+		}
+
+		return !!(doc.body && doc.body.classList.contains('elementor-editor-active'));
+	}
+
+	/**
 	 * Read the product ID from an item wrapper.
 	 *
 	 * @param {Element} el Wrapper.
@@ -158,18 +177,89 @@
 	 * @return {Element|null}
 	 */
 	Filter.prototype.findTarget = function () {
-		var custom = null;
+		var selector = typeof this.cfg.target === 'string' ? this.cfg.target.trim() : '';
 
-		if (this.cfg.target) {
+		this.targetIssue = '';
+
+		if (selector) {
+			var custom = null;
+
 			try {
-				custom = doc.querySelector(this.cfg.target);
+				custom = doc.querySelector(selector);
+				this.targetIssue = custom ? '' : 'missing';
 			} catch (error) {
-				custom = null;
+				this.targetIssue = 'invalid';
 			}
 
-			return custom;
+			if (custom) {
+				return custom;
+			}
 		}
 
+		var auto = this.autoTarget();
+
+		if (!auto && !this.targetIssue) {
+			this.targetIssue = 'none';
+		}
+
+		this.reportTarget(selector, auto);
+
+		return auto;
+	};
+
+	/**
+	 * Tell the site builder why the target could not be used: a console
+	 * warning everywhere, and a visible notice inside the Elementor editor.
+	 *
+	 * @param {string}       selector Custom selector from the widget settings.
+	 * @param {Element|null} fallback Loop found by auto-detection, if any.
+	 */
+	Filter.prototype.reportTarget = function (selector, fallback) {
+		var old = this.root.querySelector('.afe__editor-notice');
+
+		if (old) {
+			old.parentNode.removeChild(old);
+		}
+
+		if (!this.targetIssue) {
+			return;
+		}
+
+		var labels = this.cfg.labels || {};
+		var key = this.targetIssue === 'none' ? 'targetNone' :
+			(fallback ? 'targetFallback' : 'targetMissing');
+		var fill = function (template) {
+			return String(template || '').replace(/\{selector\}/g, function () {
+				return selector;
+			});
+		};
+		var text = fill(labels[key]);
+
+		if (this.targetIssue === 'invalid' && labels.targetInvalid) {
+			text = fill(labels.targetInvalid) + ' ' + text;
+		}
+
+		if (window.console && typeof window.console.warn === 'function') {
+			window.console.warn('[Archive Filter for Elementor] ' + (text || 'Product loop not found: ' + selector), this.root);
+		}
+
+		if (!text || !isEditMode()) {
+			return;
+		}
+
+		var notice = doc.createElement('div');
+		notice.className = 'afe__editor-notice';
+		notice.setAttribute('role', 'alert');
+		notice.textContent = text;
+		this.root.insertBefore(notice, this.root.firstChild);
+	};
+
+	/**
+	 * Find the nearest product loop without a custom selector.
+	 *
+	 * @return {Element|null}
+	 */
+	Filter.prototype.autoTarget = function () {
 		var selectors = ['.elementor-loop-container', 'ul.products', '.products', '.elementor-widget-woocommerce-products'];
 		var section = this.root.closest('.elementor-section, .e-con, .elementor-top-section, .elementor-container');
 		var pools = [];
