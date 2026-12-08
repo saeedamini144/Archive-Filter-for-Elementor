@@ -1,0 +1,1083 @@
+<!doctype html>
+<!--
+	Demo of Archive Filter for Elementor.
+
+	Runs the plugin's real files (assets/css/afe-filter.css, assets/js/afe-filter.js,
+	assets/js/afe-enhancements.js). A mock server inside the page answers the REST
+	route (wp-json/afe/v1/products) and admin-ajax.php the way the plugin's PHP does,
+	with sample products. Open it from the plugin folder: directly as a file, or
+	through the local site (…/wp-content/plugins/archive-filter-for-elementor/index.html).
+-->
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دموی فیلتر آرشیو محصولات | Archive Filter for Elementor</title>
+<link rel="stylesheet" href="assets/css/afe-filter.css">
+<style>
+	:root {
+		--demo-ink: #2f332c;
+		--demo-muted: #6b6f66;
+		--demo-line: #e7e1d4;
+		--demo-bg: #f7f4ee;
+		--demo-accent: #4a5140;
+	}
+	* { box-sizing: border-box; }
+	body {
+		margin: 0;
+		background: var(--demo-bg);
+		color: var(--demo-ink);
+		font-family: Vazirmatn, "Segoe UI", Tahoma, system-ui, sans-serif;
+		font-size: 15px;
+		line-height: 1.7;
+	}
+	.demo-wrap { max-width: 1240px; margin: 0 auto; padding: 0 20px; }
+
+	/* ---------------------------------------------------------------- header */
+	.demo-head { padding: 36px 0 8px; }
+	.demo-head h1 { margin: 0 0 6px; font-size: 26px; line-height: 1.4; }
+	.demo-head p { margin: 0; color: var(--demo-muted); max-width: 820px; }
+	.demo-head code { font-size: 13px; background: #fff; border: 1px solid var(--demo-line); border-radius: 6px; padding: 1px 6px; }
+
+	.demo-controls {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 14px 22px;
+		align-items: center;
+		margin: 22px 0 0;
+		padding: 16px 18px;
+		background: #fff;
+		border: 1px solid var(--demo-line);
+		border-radius: 16px;
+	}
+	.demo-seg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+	.demo-seg__label { font-size: 13px; color: var(--demo-muted); margin-inline-end: 4px; }
+	.demo-seg__opt {
+		font-size: 13px;
+		padding: 5px 12px;
+		border: 1px solid var(--demo-line);
+		border-radius: 999px;
+		color: var(--demo-ink);
+		text-decoration: none;
+		background: #fff;
+	}
+	.demo-seg__opt:hover { border-color: var(--demo-accent); }
+	.demo-seg__opt[aria-current="true"] { background: var(--demo-accent); border-color: var(--demo-accent); color: #fff; }
+	.demo-check { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+	.demo-status { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 14px 0 0; font-size: 13px; }
+	.demo-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--demo-line); }
+	.demo-pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #3d8b5a; }
+	.demo-pill.is-warn::before { background: #c9852c; }
+	.demo-archive { font-size: 14px; }
+	.demo-archive a { color: var(--demo-accent); }
+
+	.demo-tips { margin: 14px 0 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 8px; }
+	.demo-tips li { font-size: 13px; color: var(--demo-muted); background: #fff; border: 1px dashed var(--demo-line); border-radius: 12px; padding: 8px 12px; }
+
+	/* ------------------------------------------------------------------ shop */
+	.demo-shop { padding: 28px 0 40px; }
+	/* minmax(0, …): the scrollable category bar must not widen the column on phones. */
+	.demo-shop .e-con { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; }
+	.demo-shop--inline .e-con { grid-template-columns: 290px minmax(0, 1fr); }
+	.demo-shop--inline .afe__panel-inner { grid-template-columns: 1fr; }
+	.demo-shop--inline .afe__cats { justify-content: flex-start; }
+	@media (max-width: 900px) {
+		.demo-shop--inline .e-con { grid-template-columns: 1fr; }
+	}
+
+	/* Loop Grid / WooCommerce product list. */
+	.elementor-loop-container.elementor-grid,
+	ul.products {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 20px;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+	@media (max-width: 1024px) {
+		.elementor-loop-container.elementor-grid, ul.products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	}
+	@media (max-width: 560px) {
+		.elementor-loop-container.elementor-grid, ul.products { gap: 12px; }
+	}
+
+	.demo-card {
+		height: 100%;
+		display: flex;
+		flex-direction: column;
+		background: #fff;
+		border: 1px solid #ece6da;
+		border-radius: 16px;
+		overflow: hidden;
+	}
+	.demo-card__thumb {
+		position: relative;
+		aspect-ratio: 4 / 3;
+		display: grid;
+		place-items: center;
+		background: linear-gradient(135deg, var(--t1), var(--t2));
+	}
+	.demo-card__thumb svg { width: 34%; height: auto; color: rgba(47, 51, 44, 0.72); }
+	.demo-badges { position: absolute; top: 10px; inset-inline-start: 10px; display: flex; gap: 6px; }
+	.demo-badge { font-size: 11px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: #fff; color: var(--demo-ink); }
+	.demo-badge--sale { background: #b8432f; color: #fff; }
+	.demo-badge--out { background: #2f332c; color: #fff; }
+	.demo-card__body { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px 16px; flex: 1; }
+	.demo-card__cat { font-size: 12px; color: var(--demo-muted); }
+	.demo-card__title { margin: 0; font-size: 16px; line-height: 1.5; }
+	.demo-card__meta { font-size: 12px; color: var(--demo-muted); }
+	.demo-card__swatches { display: flex; gap: 5px; margin: 4px 0; }
+	.demo-card__swatches span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.15); }
+	.demo-card__price { margin-top: auto; font-weight: 700; }
+	.demo-card__price del { font-weight: 400; color: var(--demo-muted); font-size: 13px; margin-inline-end: 6px; }
+	.demo-card__price ins { text-decoration: none; color: #b8432f; }
+	.outofstock .demo-card__thumb { filter: grayscale(0.7); opacity: 0.75; }
+
+	/* Elementor Loop Grid pagination (normally styled by Elementor Pro). */
+	.elementor-screen-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+	.elementor-pagination,
+	.woocommerce-pagination ul.page-numbers {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 6px;
+		margin: 28px 0 0;
+		padding: 0;
+		list-style: none;
+	}
+	.elementor-pagination .page-numbers,
+	.woocommerce-pagination .page-numbers {
+		min-width: 40px;
+		height: 40px;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		padding: 0 12px;
+		border: 1px solid var(--demo-line);
+		border-radius: 10px;
+		background: #fff;
+		color: var(--demo-ink);
+		text-decoration: none;
+	}
+	.woocommerce-pagination ul.page-numbers { border: 0; }
+	.elementor-pagination a.page-numbers:hover,
+	.woocommerce-pagination a.page-numbers:hover { border-color: var(--demo-accent); }
+	.elementor-pagination .page-numbers.current,
+	.woocommerce-pagination .page-numbers.current { background: var(--demo-accent); border-color: var(--demo-accent); color: #fff; }
+	.elementor-pagination span.prev,
+	.elementor-pagination span.next { opacity: 0.4; }
+
+	.e-loop__load-more { text-align: center; margin-top: 28px; }
+	.elementor-button {
+		display: inline-block;
+		padding: 12px 30px;
+		border-radius: 999px;
+		background: var(--demo-accent);
+		color: #fff;
+		text-decoration: none;
+		font-size: 14px;
+	}
+	.e-load-more-pagination-end .e-loop__load-more { display: none; }
+	.e-load-more-spinner { display: none; justify-content: center; margin-top: 24px; }
+	.e-load-more-pagination-loading .e-load-more-spinner { display: flex; }
+	.demo-spinner { width: 26px; height: 26px; border: 3px solid var(--demo-line); border-top-color: var(--demo-accent); border-radius: 50%; animation: demo-spin 0.8s linear infinite; }
+	@keyframes demo-spin { to { transform: rotate(360deg); } }
+	.e-load-more-message { display: none; text-align: center; margin-top: 24px; color: var(--demo-muted); font-size: 13px; }
+	.e-load-more-pagination-end .e-load-more-message { display: block; }
+	.e-load-more-anchor { height: 1px; }
+
+	/* ------------------------------------------------------------ request log */
+	.demo-log { margin: 0 0 48px; background: #fff; border: 1px solid var(--demo-line); border-radius: 16px; }
+	.demo-log summary { cursor: pointer; padding: 14px 18px; font-weight: 700; }
+	.demo-log__body { padding: 0 18px 16px; }
+	.demo-log__note { margin: 0 0 10px; font-size: 13px; color: var(--demo-muted); }
+	.demo-log ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; max-height: 320px; overflow: auto; }
+	.demo-log li {
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
+		gap: 10px;
+		align-items: baseline;
+		font-size: 12px;
+		padding: 6px 10px;
+		border-radius: 8px;
+		background: var(--demo-bg);
+	}
+	.demo-log li.demo-log__empty { display: block; color: var(--demo-muted); }
+	.demo-log code { direction: ltr; unicode-bidi: isolate; overflow-wrap: anywhere; font-size: 12px; }
+	.demo-log__status { font-weight: 700; }
+	.demo-log__status.is-ok { color: #2e7d4f; }
+	.demo-log__status.is-error { color: #b8432f; }
+	.demo-log__meta { color: var(--demo-muted); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="demo-wrap">
+	<header class="demo-head" id="demo-head"></header>
+	<main class="demo-shop" id="demo-shop"></main>
+	<details class="demo-log" id="demo-log" open></details>
+</div>
+
+<script>
+/**
+ * Demo page: sample catalog, server-side rendering of the first page and a mock
+ * of the plugin's endpoints. Must run before the plugin's scripts.
+ */
+(function () {
+	'use strict';
+
+	/* ------------------------------------------------------------ settings */
+
+	var query = new URLSearchParams(window.location.search);
+	var LANG = query.get('lang') === 'en' ? 'en' : 'fa';
+	var PAGINATIONS = ['numbers', 'prev_next', 'load_more_on_click', 'load_more_infinite_scroll', 'woocommerce'];
+	var PAGINATION = PAGINATIONS.indexOf(query.get('pagination')) !== -1 ? query.get('pagination') : 'numbers';
+	var MODE = query.get('mode') === 'inline' ? 'inline' : 'panel';
+	var AUTO_APPLY = query.get('apply') !== 'manual';
+	var RENDERER = PAGINATION === 'woocommerce' ? 'woocommerce' : 'elementor';
+	var PER_PAGE = 9;
+	var LATENCY = 450;
+	var FILTER_ID = 'demo1';
+	var LOOP_ID = 'loop1';
+	var STATE_KEY = 'afe_' + FILTER_ID;
+	var PAGE_PARAM = RENDERER === 'elementor' ? 'e-page-' + LOOP_ID : 'paged';
+	var REST_PATH = 'wp-json/afe/v1/products';
+	var AJAX_PATH = 'wp-admin/admin-ajax.php';
+	var flags = { restBlocked: false, expired: false };
+
+	document.documentElement.lang = LANG;
+	document.documentElement.dir = LANG === 'en' ? 'ltr' : 'rtl';
+
+	window.AFE_DATA = { ajaxUrl: AJAX_PATH, restUrl: REST_PATH, restNonce: '' };
+
+	/* ---------------------------------------------------------------- texts */
+
+	var TEXT = {
+		fa: {
+			title: 'دموی فیلتر آرشیو محصولات',
+			lead: 'این صفحه ویجت را با فایل‌های واقعی افزونه ({files}) اجرا می‌کند. یک سرور شبیه‌سازی‌شده داخل مرورگر جای مسیر REST و admin-ajax وردپرس جواب می‌دهد؛ پس فیلتر، شمارنده‌ها، صفحه‌بندی خود لوپ، آدرس صفحه و پنل موبایل همان رفتار سایت واقعی را دارند.',
+			pagination: 'صفحه‌بندی لوپ:',
+			numbers: 'شماره صفحه', prev_next: 'قبلی / بعدی', load_more_on_click: 'دکمه Load More', load_more_infinite_scroll: 'اسکرول بی‌نهایت', woocommerce: 'آرشیو ووکامرس',
+			mode: 'نمایش پنل:', panel: 'کشویی', inline: 'عمودی',
+			apply: 'اعمال فیلتر:', auto: 'خودکار', manual: 'با دکمه',
+			lang: 'زبان سایت:',
+			restBlocked: 'REST مسدود است (بازگشت به admin-ajax)',
+			expired: 'توکن لوپ منقضی شده (خطای ۴۱۰)',
+			robotsIndex: 'متای robots: index, follow',
+			robotsNo: 'آدرس دارای فیلتر ← noindex, follow',
+			archive: 'آرشیو دسته «{name}» (کوئری لوپ به این دسته محدود است).',
+			backToShop: 'بازگشت به فروشگاه',
+			tips: [
+				'روی یک دسته در نوار بالا کلیک کنید؛ Ctrl+کلیک صفحه همان دسته را در تب جدید باز می‌کند.',
+				'چند رنگ یا سایز انتخاب کنید؛ شمارنده هر گروه مستقل از انتخاب‌های خود آن گروه است.',
+				'به صفحه ۲ بروید و آدرس را در تب جدید باز کنید؛ همان فیلترها و صفحه نمایش داده می‌شود.',
+				'عرض پنجره را کمتر از ۷۶۷ پیکسل کنید تا پنل موبایل با پیش‌نمایش تعداد را ببینید.'
+			],
+			log: 'درخواست‌های ارسال‌شده به سرور',
+			logNote: 'هر درخواست با GET به مسیر REST می‌رود و برای مهمان قابل کش است. درخواست‌های preview فقط تعداد و شمارنده‌ها را می‌گیرند.',
+			logEmpty: 'هنوز درخواستی ارسال نشده است. یک فیلتر را تغییر دهید.',
+			aborted: 'لغو شد',
+			preview: 'preview',
+			page: 'صفحه',
+			currency: 'تومان',
+			sale: 'تخفیف', out: 'ناموجود', featuredBadge: 'ویژه',
+			sales: '{n} فروش',
+			prev: 'قبلی', next: 'بعدی', screenPage: 'صفحه',
+			loadMore: 'نمایش محصولات بیشتر',
+			loadEnd: 'همه محصولات نمایش داده شد.',
+			w: {
+				all: 'همه',
+				navLabel: 'دسته‌بندی محصولات',
+				results: 'نمایش {shown} از {total} محصول',
+				sortLabel: 'مرتب‌سازی:',
+				filters: 'فیلترها',
+				priceTitle: 'قیمت ({currency})',
+				priceTo: 'تا',
+				priceCaption: 'گران‌ترین محصول: {max} {currency}',
+				minPrice: 'حداقل قیمت', maxPrice: 'حداکثر قیمت',
+				catGroup: 'دسته‌بندی',
+				stockTitle: 'وضعیت موجودی', stockAll: 'همه', stockIn: 'موجود', stockOut: 'ناموجود',
+				misc: 'سایر', onSale: 'فقط محصولات تخفیف‌دار', featured: 'فقط محصولات ویژه',
+				applyBtn: 'اعمال فیلتر', reset: 'پاک کردن',
+				noteAuto: 'نتایج با هر تغییر به‌روز می‌شوند.',
+				noteManual: 'برای دیدن نتایج، «اعمال فیلتر» را بزنید.',
+				empty: 'محصولی با این فیلترها پیدا نشد.',
+				elsewhere: 'نتایج در صفحات دیگر است.',
+				expired: 'برای دریافت محصولات، صفحه را تازه‌سازی کنید.',
+				sorts: { menu_order: 'پیش‌فرض (دستی)', popularity: 'پرفروش‌ترین', rating: 'بیشترین امتیاز', date: 'جدیدترین', price: 'ارزان‌ترین', 'price-desc': 'گران‌ترین' },
+				labels: {
+					clear: 'پاک‌کردن همه', remove: 'حذف', price: 'محدوده قیمت', loading: 'در حال دریافت محصولات…',
+					search: 'جست‌وجوی گزینه‌ها…', more: 'نمایش بیشتر', less: 'نمایش کمتر', close: 'بستن فیلترها',
+					apply: 'نمایش {count} محصول', removePrice: 'حذف محدودیت قیمت'
+				},
+				loadError: 'بارگذاری محصولات کامل نشد. دوباره اعمال فیلتر را بزنید.',
+				requestError: 'دریافت نتایج ناموفق بود. دوباره تلاش کنید.'
+			}
+		},
+		en: {
+			title: 'Archive Filter for Elementor — demo',
+			lead: 'This page runs the widget with the plugin\'s real files ({files}). A mock server inside the browser answers the WordPress REST route and admin-ajax, so filtering, counters, the loop\'s own pagination, the page address and the mobile panel behave as on a live site.',
+			pagination: 'Loop pagination:',
+			numbers: 'Numbers', prev_next: 'Previous / next', load_more_on_click: 'Load more button', load_more_infinite_scroll: 'Infinite scroll', woocommerce: 'WooCommerce archive',
+			mode: 'Panel:', panel: 'Dropdown', inline: 'Vertical',
+			apply: 'Apply filters:', auto: 'Automatically', manual: 'With a button',
+			lang: 'Site language:',
+			restBlocked: 'REST is blocked (falls back to admin-ajax)',
+			expired: 'Loop token expired (410 error)',
+			robotsIndex: 'robots meta: index, follow',
+			robotsNo: 'Filtered address → noindex, follow',
+			archive: 'Category archive “{name}” (the loop query is limited to this category).',
+			backToShop: 'Back to the shop',
+			tips: [
+				'Click a category in the top bar; Ctrl+click opens that category page in a new tab.',
+				'Pick a few colors or sizes: each group\'s counts ignore that group\'s own selections.',
+				'Go to page 2 and open the address in a new tab: the same filters and page are shown.',
+				'Make the window narrower than 767px to see the mobile panel with its result preview.'
+			],
+			log: 'Requests sent to the server',
+			logNote: 'Each request is a GET on the REST route and can be cached for guests. Preview requests only fetch the total and the counters.',
+			logEmpty: 'No request yet. Change a filter.',
+			aborted: 'aborted',
+			preview: 'preview',
+			page: 'page',
+			currency: 'Toman',
+			sale: 'Sale', out: 'Out of stock', featuredBadge: 'Featured',
+			sales: '{n} sold',
+			prev: 'Previous', next: 'Next', screenPage: 'Page',
+			loadMore: 'Load more products',
+			loadEnd: 'All products are shown.',
+			w: {
+				all: 'All',
+				navLabel: 'Product categories',
+				results: 'Showing {shown} of {total} products',
+				sortLabel: 'Sort by:',
+				filters: 'Filters',
+				priceTitle: 'Price ({currency})',
+				priceTo: 'to',
+				priceCaption: 'Most expensive product: {max} {currency}',
+				minPrice: 'Minimum price', maxPrice: 'Maximum price',
+				catGroup: 'Category',
+				stockTitle: 'Availability', stockAll: 'All', stockIn: 'In stock', stockOut: 'Out of stock',
+				misc: 'More', onSale: 'On sale only', featured: 'Featured only',
+				applyBtn: 'Apply filters', reset: 'Reset',
+				noteAuto: 'Results update with every change.',
+				noteManual: 'Press “Apply filters” to see the results.',
+				empty: 'No products match these filters.',
+				elsewhere: 'The results are on other pages.',
+				expired: 'Please refresh the page to load products.',
+				sorts: { menu_order: 'Default (manual)', popularity: 'Best selling', rating: 'Top rated', date: 'Newest', price: 'Price: low to high', 'price-desc': 'Price: high to low' },
+				labels: {
+					clear: 'Clear all filters', remove: 'Remove', price: 'Price range', loading: 'Loading products…',
+					search: 'Search options…', more: 'Show more', less: 'Show less', close: 'Close filters',
+					apply: 'Show {count} products', removePrice: 'Remove price limit'
+				},
+				loadError: 'Products did not finish loading. Please apply the filters again.',
+				requestError: 'Loading results failed. Please try again.'
+			}
+		}
+	}[LANG];
+
+	/* -------------------------------------------------------------- helpers */
+
+	function esc(value) {
+		return String(value).replace(/[&<>"']/g, function (c) {
+			return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+		});
+	}
+	function num(value) {
+		return Number(value).toLocaleString(LANG === 'fa' ? 'fa-IR' : 'en-US', { maximumFractionDigits: 2 });
+	}
+	function money(value) {
+		return num(value) + ' ' + TEXT.currency;
+	}
+	function fill(template, values) {
+		return String(template).replace(/\{(\w+)\}/g, function (all, key) { return key in values ? values[key] : all; });
+	}
+	function name(item) {
+		return item[LANG];
+	}
+	// Deterministic random numbers: every visit sees the same catalog.
+	function random(seed) {
+		return function () {
+			seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+			var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+			t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+			return ((t ^ t >>> 14) >>> 0) / 4294967296;
+		};
+	}
+	function fnv(text) {
+		var hash = 0x811c9dc5;
+		for (var i = 0; i < text.length; i += 1) { hash ^= text.charCodeAt(i); hash = Math.imul(hash, 0x01000193); }
+		return ('0000000' + (hash >>> 0).toString(16)).slice(-8);
+	}
+	function tint(hex, amount) {
+		var n = parseInt(hex.slice(1), 16);
+		var mix = function (c) { return Math.round(c + (255 - c) * amount); };
+		return 'rgb(' + mix(n >> 16 & 255) + ',' + mix(n >> 8 & 255) + ',' + mix(n & 255) + ')';
+	}
+
+	/* -------------------------------------------------------------- catalog */
+
+	var CATS = [
+		{ id: 11, slug: 'clothing', parent: 0, fa: 'پوشاک', en: 'Clothing' },
+		{ id: 12, slug: 'shirts', parent: 11, fa: 'پیراهن و تی‌شرت', en: 'Shirts & tees' },
+		{ id: 13, slug: 'pants', parent: 11, fa: 'شلوار', en: 'Pants' },
+		{ id: 14, slug: 'shoes', parent: 0, fa: 'کفش', en: 'Shoes' },
+		{ id: 15, slug: 'bags', parent: 0, fa: 'کیف', en: 'Bags' },
+		{ id: 16, slug: 'accessories', parent: 0, fa: 'اکسسوری', en: 'Accessories' }
+	];
+	var ATTRIBUTES = {
+		pa_color: { fa: 'رنگ', en: 'Color', terms: [
+			{ id: 21, slug: 'black', fa: 'مشکی', en: 'Black', hex: '#232323' },
+			{ id: 22, slug: 'white', fa: 'سفید', en: 'White', hex: '#f4f2ed' },
+			{ id: 23, slug: 'navy', fa: 'سرمه‌ای', en: 'Navy', hex: '#1f2a44' },
+			{ id: 24, slug: 'red', fa: 'قرمز', en: 'Red', hex: '#b8432f' },
+			{ id: 25, slug: 'green', fa: 'سبز زیتونی', en: 'Olive', hex: '#5d6b3d' },
+			{ id: 26, slug: 'beige', fa: 'کرم', en: 'Beige', hex: '#d9c7a7' },
+			{ id: 27, slug: 'gray', fa: 'طوسی', en: 'Gray', hex: '#8a8a8a' }
+		] },
+		pa_size: { fa: 'سایز', en: 'Size', terms: [
+			{ id: 31, slug: 's', fa: 'S', en: 'S' },
+			{ id: 32, slug: 'm', fa: 'M', en: 'M' },
+			{ id: 33, slug: 'l', fa: 'L', en: 'L' },
+			{ id: 34, slug: 'xl', fa: 'XL', en: 'XL' },
+			{ id: 35, slug: 'xxl', fa: 'XXL', en: 'XXL' }
+		] },
+		pa_material: { fa: 'جنس', en: 'Material', terms: [
+			{ id: 41, slug: 'cotton', fa: 'نخی', en: 'Cotton' },
+			{ id: 42, slug: 'leather', fa: 'چرم', en: 'Leather' },
+			{ id: 43, slug: 'linen', fa: 'کتان', en: 'Linen' },
+			{ id: 44, slug: 'wool', fa: 'پشم', en: 'Wool' },
+			{ id: 45, slug: 'denim', fa: 'جین', en: 'Denim' }
+		] }
+	};
+	var ICONS = {
+		shirt: '<path d="M8.5 3 4 6l2 4 2-1v12h8V9l2 1 2-4-4.5-3c-.8 1.4-2 2.2-3.5 2.2S9.3 4.4 8.5 3Z"/>',
+		pants: '<path d="M7 3h10l1.2 18h-4.4L12 10l-1.8 11H5.8Z"/>',
+		shoe: '<path d="M3 17v-6l5-1.2 3.2 3 5.8 1.2c2.3.5 4 1.6 4 3.2V18H3Z"/>',
+		bag: '<path d="M5 8h14l-1.2 13H6.2Z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>',
+		watch: '<circle cx="12" cy="12" r="5"/><path d="M9.5 7.6 10.3 3h3.4l.8 4.6M9.5 16.4l.8 4.6h3.4l.8-4.6M12 10v2l1.4 1"/>'
+	};
+	var BASES = [
+		{ cat: 'shirts', icon: 'shirt', sizes: true, materials: ['cotton', 'linen'], price: [390000, 1450000], items: [
+			['پیراهن آکسفورد', 'Oxford shirt'], ['پیراهن کتان', 'Linen shirt'], ['پیراهن چهارخانه', 'Plaid shirt'], ['تی‌شرت پنبه‌ای', 'Cotton T-shirt'],
+			['پولوشرت', 'Polo shirt'], ['پیراهن یقه‌ دیپلمات', 'Button-down shirt'], ['هودی', 'Hoodie'], ['سویشرت', 'Sweatshirt']] },
+		{ cat: 'pants', icon: 'pants', sizes: true, materials: ['denim', 'cotton', 'linen'], price: [690000, 1900000], items: [
+			['شلوار جین', 'Jeans'], ['شلوار کتان', 'Chinos'], ['شلوار پارچه‌ای', 'Tailored trousers'], ['شلوارک', 'Shorts'],
+			['شلوار اسلش', 'Joggers'], ['شلوار مام‌استایل', 'Mom jeans'], ['شلوار کارگو', 'Cargo pants']] },
+		{ cat: 'clothing', icon: 'shirt', sizes: true, materials: ['wool', 'cotton'], price: [1800000, 5200000], items: [
+			['کت تک', 'Blazer'], ['پالتو پشمی', 'Wool coat'], ['ژاکت بافت', 'Knit cardigan'], ['کاپشن', 'Puffer jacket']] },
+		{ cat: 'shoes', icon: 'shoe', sizes: false, materials: ['leather', 'cotton'], price: [1200000, 3900000], items: [
+			['کتانی', 'Sneakers'], ['کفش چرم', 'Leather shoes'], ['بوت', 'Boots'], ['صندل', 'Sandals'], ['کفش پیاده‌روی', 'Walking shoes'], ['لوفر', 'Loafers']] },
+		{ cat: 'bags', icon: 'bag', sizes: false, materials: ['leather', 'cotton'], price: [450000, 2600000], items: [
+			['کوله‌پشتی', 'Backpack'], ['کیف دوشی', 'Shoulder bag'], ['کیف پول', 'Wallet'], ['ساک دستی', 'Tote bag'], ['کیف کمری', 'Belt bag']] },
+		{ cat: 'accessories', icon: 'watch', sizes: false, materials: ['leather', 'wool', 'cotton'], price: [290000, 1600000], items: [
+			['کمربند چرمی', 'Leather belt'], ['شال گردن', 'Scarf'], ['کلاه بافت', 'Beanie'], ['دستکش', 'Gloves'], ['ساعت مچی', 'Wrist watch'], ['عینک آفتابی', 'Sunglasses']] }
+	];
+
+	var CAT_BY_SLUG = {};
+	var CAT_BY_ID = {};
+	CATS.forEach(function (cat) { CAT_BY_SLUG[cat.slug] = cat; CAT_BY_ID[cat.id] = cat; });
+	function withAncestors(id) {
+		var ids = [];
+		for (var cat = CAT_BY_ID[id]; cat; cat = CAT_BY_ID[cat.parent]) { ids.push(cat.id); }
+		return ids;
+	}
+	function termBySlug(taxonomy, slug) {
+		return ATTRIBUTES[taxonomy].terms.filter(function (term) { return term.slug === slug; })[0];
+	}
+
+	var PRODUCTS = (function () {
+		var rand = random(20261208);
+		var list = [];
+		var round = function (value) { return Math.round(value / 10000) * 10000; };
+		var pick = function (items, count) {
+			var pool = items.slice();
+			var chosen = [];
+			while (chosen.length < count && pool.length) { chosen.push(pool.splice(Math.floor(rand() * pool.length), 1)[0]); }
+			return chosen;
+		};
+		BASES.forEach(function (base) {
+			base.items.forEach(function (title) {
+				var id = 101 + list.length;
+				var colors = pick(ATTRIBUTES.pa_color.terms, 1 + Math.floor(rand() * 3));
+				var sizes = [];
+				if (base.sizes) {
+					var start = Math.floor(rand() * 3);
+					sizes = ATTRIBUTES.pa_size.terms.slice(start, start + 2 + Math.floor(rand() * 4));
+				}
+				var priceMin = round(base.price[0] + (base.price[1] - base.price[0]) * rand());
+				var variable = sizes.length > 1 && rand() < 0.55;
+				var priceMax = variable ? round(priceMin * (1.1 + rand() * 0.25)) : priceMin;
+				var onSale = rand() < 0.3;
+				list.push({
+					id: id,
+					fa: title[0],
+					en: title[1],
+					icon: base.icon,
+					catIds: [CAT_BY_SLUG[base.cat].id],
+					attrs: {
+						pa_color: colors.map(function (term) { return term.slug; }),
+						pa_size: sizes.map(function (term) { return term.slug; }),
+						pa_material: [pick(base.materials, 1)[0]]
+					},
+					priceMin: priceMin,
+					priceMax: priceMax,
+					regular: onSale ? round(priceMin * 1.3) : 0,
+					onSale: onSale,
+					stock: id % 7 === 3 ? 'outofstock' : 'instock',
+					featured: rand() < 0.2,
+					sales: Math.floor(rand() * 480),
+					rating: Math.round((3.2 + rand() * 1.8) * 10) / 10,
+					date: Date.UTC(2026, 0, 1) + Math.floor(rand() * 330) * 86400000,
+					order: list.length
+				});
+			});
+		});
+		return list;
+	})();
+
+	var PRICE_MIN = Math.min.apply(null, PRODUCTS.map(function (p) { return p.priceMin; }));
+	var PRICE_MAX = Math.max.apply(null, PRODUCTS.map(function (p) { return p.priceMax; }));
+	var PRICE_STEP = 10000;
+
+	/* ---------------------------------------------------- query (AFE_Query) */
+
+	function inTerm(product, slug) {
+		var term = CAT_BY_SLUG[slug];
+		return !!term && product.catIds.some(function (id) { return withAncestors(id).indexOf(term.id) !== -1; });
+	}
+	function matches(product, q) {
+		if (q.base && !inTerm(product, q.base)) { return false; }
+		if (q.category && !inTerm(product, q.category)) { return false; }
+		if (q.categories.length && !q.categories.some(function (slug) { return inTerm(product, slug); })) { return false; }
+		for (var taxonomy in q.attributes) {
+			var wanted = q.attributes[taxonomy];
+			if (wanted.length && !wanted.some(function (slug) { return (product.attrs[taxonomy] || []).indexOf(slug) !== -1; })) { return false; }
+		}
+		// Variable products match when their price range overlaps the chosen one.
+		if (q.min !== null && product.priceMax < q.min) { return false; }
+		if (q.max !== null && product.priceMin > q.max) { return false; }
+		if (q.stock && product.stock !== q.stock) { return false; }
+		if (q.onSale && !product.onSale) { return false; }
+		if (q.featured && !product.featured) { return false; }
+		return true;
+	}
+	function sorted(list, orderby) {
+		var by = {
+			popularity: function (a, b) { return b.sales - a.sales; },
+			rating: function (a, b) { return b.rating - a.rating; },
+			date: function (a, b) { return b.date - a.date; },
+			price: function (a, b) { return a.priceMin - b.priceMin; },
+			'price-desc': function (a, b) { return b.priceMax - a.priceMax; }
+		}[orderby];
+		return list.slice().sort(function (a, b) { return (by ? by(a, b) : 0) || a.order - b.order; });
+	}
+	// Disjunctive facets: a group's own selections never erase its alternatives.
+	function facetCounts(q) {
+		var counts = {};
+		['product_cat'].concat(q.taxonomies).forEach(function (taxonomy) {
+			if (counts[taxonomy]) { return; }
+			var facet = JSON.parse(JSON.stringify(q));
+			delete facet.attributes[taxonomy];
+			if (taxonomy === 'product_cat') { facet.category = ''; facet.categories = []; }
+			var map = {};
+			PRODUCTS.forEach(function (product) {
+				if (!matches(product, facet)) { return; }
+				var ids = [];
+				if (taxonomy === 'product_cat') {
+					product.catIds.forEach(function (id) { withAncestors(id).forEach(function (a) { if (ids.indexOf(a) === -1) { ids.push(a); } }); });
+				} else if (ATTRIBUTES[taxonomy]) {
+					ids = (product.attrs[taxonomy] || []).map(function (slug) { return termBySlug(taxonomy, slug).id; });
+				}
+				ids.forEach(function (id) { map[id] = (map[id] || 0) + 1; });
+			});
+			counts[taxonomy] = map;
+		});
+		return counts;
+	}
+	function emptyQuery(base) {
+		return { base: base || '', category: '', categories: [], attributes: {}, min: null, max: null, stock: '', onSale: false, featured: false, orderby: '', taxonomies: ['product_cat', 'pa_color', 'pa_size', 'pa_material'] };
+	}
+
+	/* --------------------------------------------- rendering (AFE_Context) */
+
+	var SHOP_URL = (function () {
+		var url = new URL(window.location.href);
+		[STATE_KEY, PAGE_PARAM, 'product_cat'].forEach(function (key) { url.searchParams.delete(key); });
+		return url;
+	})();
+	// The requesting page without pagination parameters, like AFE_Context::base_url().
+	function baseUrl() {
+		var url = new URL(window.location.href);
+		url.searchParams.delete(PAGE_PARAM);
+		return url;
+	}
+	function pageUrl(page) {
+		var url = baseUrl();
+		if (page > 1) { url.searchParams.set(PAGE_PARAM, page); }
+		return url.href;
+	}
+	function categoryUrl(slug) {
+		var url = new URL(SHOP_URL.href);
+		if (slug) { url.searchParams.set('product_cat', slug); }
+		return url.href;
+	}
+
+	function cardInner(product) {
+		var cat = CAT_BY_ID[product.catIds[0]];
+		var colors = product.attrs.pa_color.map(function (slug) { return termBySlug('pa_color', slug); });
+		var badges = '';
+		if (product.onSale) { badges += '<span class="demo-badge demo-badge--sale">' + esc(TEXT.sale) + '</span>'; }
+		if (product.featured) { badges += '<span class="demo-badge">' + esc(TEXT.featuredBadge) + '</span>'; }
+		if (product.stock === 'outofstock') { badges += '<span class="demo-badge demo-badge--out">' + esc(TEXT.out) + '</span>'; }
+		var price = product.priceMin === product.priceMax ? money(product.priceMin) : num(product.priceMin) + ' – ' + money(product.priceMax);
+		if (product.onSale && product.priceMin === product.priceMax) { price = '<del>' + esc(money(product.regular)) + '</del><ins>' + esc(price) + '</ins>'; }
+		else { price = esc(price); }
+		var c1 = colors[0].hex;
+		var c2 = (colors[1] || colors[0]).hex;
+		return '<div class="demo-card">' +
+			'<div class="demo-card__thumb" style="--t1:' + tint(c1, 0.72) + ';--t2:' + tint(c2, 0.88) + '">' +
+				'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true">' + ICONS[product.icon] + '</svg>' +
+				(badges ? '<div class="demo-badges">' + badges + '</div>' : '') +
+			'</div>' +
+			'<div class="demo-card__body">' +
+				'<span class="demo-card__cat">' + esc(name(cat)) + '</span>' +
+				'<h3 class="demo-card__title">' + esc(name(product)) + '</h3>' +
+				'<span class="demo-card__meta">★ ' + esc(num(product.rating)) + ' · ' + esc(fill(TEXT.sales, { n: num(product.sales) })) + '</span>' +
+				'<div class="demo-card__swatches">' + colors.map(function (c) { return '<span style="background:' + c.hex + '" title="' + esc(name(c)) + '"></span>'; }).join('') + '</div>' +
+				'<div class="demo-card__price">' + price + '</div>' +
+			'</div>' +
+		'</div>';
+	}
+	function productClasses(product) {
+		return 'post-' + product.id + ' product type-product status-publish product_cat-' + CAT_BY_ID[product.catIds[0]].slug + ' ' + product.stock + (product.onSale ? ' sale' : '') + (product.featured ? ' featured' : '');
+	}
+	function card(product) {
+		if (RENDERER === 'woocommerce') {
+			return '<li class="' + productClasses(product) + '">' + cardInner(product) + '</li>';
+		}
+		return '<div data-elementor-type="loop-item" data-elementor-id="900" class="elementor elementor-900 e-loop-item e-loop-item-' + product.id + ' ' + productClasses(product) + '">' + cardInner(product) + '</div>';
+	}
+
+	function numberLinks(page, pages, wrap) {
+		var html = '';
+		// Elementor adds a screen-reader "Page" prefix; WooCommerce prints the bare number.
+		var prefix = RENDERER === 'elementor' ? '<span class="elementor-screen-only">' + esc(TEXT.screenPage) + '</span>' : '';
+		for (var i = 1; i <= pages; i += 1) {
+			html += wrap(i === page
+				? '<span aria-current="page" class="page-numbers current">' + prefix + esc(num(i)) + '</span>'
+				: '<a class="page-numbers" href="' + esc(pageUrl(i)) + '">' + prefix + esc(num(i)) + '</a>');
+		}
+		return html;
+	}
+	function prevNext(page, pages, which, wrap, keepDisabled) {
+		var label = esc(TEXT[which]);
+		var target = which === 'prev' ? page - 1 : page + 1;
+		if (target < 1 || target > pages) {
+			return keepDisabled ? wrap('<span class="page-numbers ' + which + '">' + label + '</span>') : '';
+		}
+		return wrap('<a class="page-numbers ' + which + '" href="' + esc(pageUrl(target)) + '">' + label + '</a>');
+	}
+	// What Elementor Pro prints after the loop container, for each pagination type.
+	function elementorFooter(page, pages) {
+		if (pages <= 1) { return ''; }
+		var same = function (html) { return html; };
+		if (PAGINATION === 'numbers') {
+			return '<nav class="elementor-pagination" aria-label="Pagination">' + prevNext(page, pages, 'prev', same, true) + numberLinks(page, pages, same) + prevNext(page, pages, 'next', same, true) + '</nav>';
+		}
+		if (PAGINATION === 'prev_next') {
+			return '<nav class="elementor-pagination" aria-label="Pagination">' + prevNext(page, pages, 'prev', same, true) + prevNext(page, pages, 'next', same, true) + '</nav>';
+		}
+		var anchor = '<div class="e-load-more-anchor" data-page="' + page + '" data-max-page="' + pages + '" data-next-page="' + esc(pageUrl(Math.min(pages, page + 1))) + '"></div>';
+		var spinner = '<div class="e-load-more-spinner"><span class="demo-spinner"></span></div>';
+		var message = '<div class="e-load-more-message">' + esc(TEXT.loadEnd) + '</div>';
+		if (PAGINATION === 'load_more_on_click') {
+			return anchor + spinner + '<div class="e-loop__load-more elementor-button-wrapper"><a href="#" class="elementor-button elementor-size-sm" role="button"><span class="elementor-button-content-wrapper"><span class="elementor-button-text">' + esc(TEXT.loadMore) + '</span></span></a></div>' + message;
+		}
+		return anchor + spinner + message;
+	}
+	// WooCommerce's loop/pagination.php.
+	function wooPagination(page, pages) {
+		if (pages <= 1) { return ''; }
+		var li = function (html) { return '<li>' + html + '</li>'; };
+		return '<nav class="woocommerce-pagination" aria-label="Product Pagination"><ul class="page-numbers">' +
+			prevNext(page, pages, 'prev', li, false) + numberLinks(page, pages, li) + prevNext(page, pages, 'next', li, false) +
+			'</ul></nav>';
+	}
+
+	/* --------------------------------------------- endpoints (AFE_Ajax) */
+
+	var CONTEXTS = {};
+	function storeContext(base) {
+		var seed = JSON.stringify({ base: base, renderer: RENDERER, pagination: PAGINATION });
+		var token = fnv(seed + 1) + fnv(seed + 2) + fnv(seed + 3) + fnv(seed + 4);
+		CONTEXTS[token] = { base: base };
+		return token;
+	}
+	function readJson(value, fallback) {
+		try {
+			var parsed = JSON.parse(value || '');
+			return parsed && typeof parsed === 'object' ? parsed : fallback;
+		} catch (error) {
+			return fallback;
+		}
+	}
+	function priceParam(value) {
+		var parsed = parseFloat(String(value || '').replace(/[^\d.\-]/g, ''));
+		return isNaN(parsed) ? null : parsed;
+	}
+	function handle(input) {
+		var token = input.get('token') || input.get('context') || '';
+		var context = CONTEXTS[token];
+		if (!context || flags.expired) {
+			return { status: 410, success: false, data: { message: TEXT.w.expired } };
+		}
+		var attributes = readJson(input.get('attributes'), {});
+		var q = emptyQuery(context.base);
+		q.category = input.get('category') || '';
+		q.categories = [].concat(readJson(input.get('categories'), [])).filter(function (slug) { return typeof slug === 'string'; });
+		Object.keys(attributes).forEach(function (taxonomy) {
+			if (ATTRIBUTES[taxonomy] && Array.isArray(attributes[taxonomy])) { q.attributes[taxonomy] = attributes[taxonomy]; }
+		});
+		q.min = priceParam(input.get('min_price'));
+		q.max = priceParam(input.get('max_price'));
+		q.stock = ['instock', 'outofstock'].indexOf(input.get('stock')) !== -1 ? input.get('stock') : '';
+		q.onSale = !!input.get('on_sale');
+		q.featured = !!input.get('featured');
+		q.orderby = input.get('orderby') || '';
+		q.taxonomies = [].concat(readJson(input.get('taxonomies'), [])).filter(function (t) { return t === 'product_cat' || ATTRIBUTES[t]; });
+
+		var list = sorted(PRODUCTS.filter(function (product) { return matches(product, q); }), q.orderby);
+		var total = list.length;
+		var pages = Math.ceil(total / PER_PAGE);
+		var page = Math.max(1, Math.min(Math.max(1, pages), parseInt(input.get('page'), 10) || 1));
+		var items = list.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+		var data = { ids: items.map(function (p) { return p.id; }), total: total, page: page, pages: pages, counts: facetCounts(q) };
+
+		if (!input.get('preview')) {
+			var cards = items.map(card).join('');
+			if (RENDERER === 'elementor') {
+				data.html = '<div class="elementor-loop-container elementor-grid">' + cards + '</div>' + elementorFooter(page, pages);
+				data.pagination = '';
+			} else {
+				data.html = '<ul class="products columns-3">' + cards + '</ul>';
+				data.pagination = wooPagination(page, pages);
+			}
+			data.renderer = RENDERER;
+		}
+		return { status: 200, success: true, data: data };
+	}
+
+	function respond(rest, url, init) {
+		if (rest && flags.restBlocked) {
+			return { status: 404, cache: '', response: new Response('<!doctype html><title>404 Not Found</title>', { status: 404, headers: { 'Content-Type': 'text/html' } }) };
+		}
+		var input = rest ? new URL(url, window.location.href).searchParams : new URLSearchParams(String(init.body || ''));
+		var result = handle(input);
+		var headers = { 'Content-Type': 'application/json; charset=UTF-8' };
+		var cache = '';
+		if (rest) {
+			// Anonymous visitor without a WooCommerce session: shared caches may keep it.
+			cache = result.success ? 'public, max-age=60, s-maxage=60' : 'no-store';
+			headers['Cache-Control'] = cache;
+			headers.Vary = 'Cookie';
+		}
+		return {
+			status: result.status,
+			cache: cache,
+			input: input,
+			response: new Response(JSON.stringify({ success: result.success, data: result.data }), { status: result.status, headers: headers })
+		};
+	}
+
+	var realFetch = window.fetch ? window.fetch.bind(window) : null;
+	window.fetch = function (resource, init) {
+		var url = typeof resource === 'string' ? resource : (resource && resource.url) || '';
+		var rest = url.indexOf(REST_PATH) !== -1;
+		if (!rest && url.indexOf(AJAX_PATH) === -1) {
+			return realFetch(resource, init);
+		}
+		init = init || {};
+		var started = Date.now();
+		var method = (init.method || 'GET').toUpperCase();
+		return new Promise(function (resolve, reject) {
+			var signal = init.signal;
+			var abortError = function () {
+				try { return new DOMException('The operation was aborted.', 'AbortError'); } catch (e) { var error = new Error('Aborted'); error.name = 'AbortError'; return error; }
+			};
+			if (signal && signal.aborted) { reject(abortError()); return; }
+			var onAbort = function () {
+				clearTimeout(timer);
+				log({ method: method, rest: rest, url: url, body: init.body, aborted: true, ms: Date.now() - started });
+				reject(abortError());
+			};
+			var timer = setTimeout(function () {
+				if (signal) { signal.removeEventListener('abort', onAbort); }
+				var result = respond(rest, url, init);
+				log({ method: method, rest: rest, url: url, body: init.body, status: result.status, cache: result.cache, input: result.input, ms: Date.now() - started });
+				resolve(result.response);
+			}, LATENCY);
+			if (signal) { signal.addEventListener('abort', onAbort); }
+		});
+	};
+
+	/* ------------------------------------------------------- request log */
+
+	var logList = null;
+	function log(entry) {
+		if (!logList) { return; }
+		var empty = logList.querySelector('.demo-log__empty');
+		if (empty) { empty.remove(); }
+		var input = entry.input || (entry.rest ? new URL(entry.url, window.location.href).searchParams : new URLSearchParams(String(entry.body || '')));
+		var shown = [];
+		input.forEach(function (value, key) {
+			if (['action', 'token', 'context', 'taxonomies', 'category_taxonomy'].indexOf(key) !== -1) { return; }
+			if (value === '' || value === '[]' || value === '{}') { return; }
+			shown.push(key + '=' + value);
+		});
+		var path = entry.rest ? 'GET /' + REST_PATH : 'POST /' + AJAX_PATH;
+		var item = document.createElement('li');
+		var status = document.createElement('span');
+		status.className = 'demo-log__status ' + (entry.aborted ? '' : entry.status === 200 ? 'is-ok' : 'is-error');
+		status.textContent = entry.aborted ? TEXT.aborted : String(entry.status);
+		var kind = document.createElement('span');
+		kind.className = 'demo-log__meta';
+		kind.textContent = entry.rest ? 'REST' : 'admin-ajax';
+		var code = document.createElement('code');
+		code.textContent = path + (shown.length ? '  ' + shown.join('  ') : '');
+		code.title = entry.url;
+		var meta = document.createElement('span');
+		meta.className = 'demo-log__meta';
+		meta.textContent = (entry.cache ? 'Cache-Control: ' + entry.cache + ' · ' : '') + entry.ms + 'ms';
+		item.append(status, kind, code, meta);
+		logList.prepend(item);
+		while (logList.children.length > 40) { logList.lastElementChild.remove(); }
+	}
+
+	/* ----------------------------------------- robots (AFE_Plugin, SEO) */
+
+	function isFilterUrl() {
+		var found = false;
+		new URL(window.location.href).searchParams.forEach(function (value, key) { if (/^afe_[a-z0-9]+$/i.test(key)) { found = true; } });
+		return found;
+	}
+	function updateRobots() {
+		var meta = document.querySelector('meta[name="robots"]');
+		var pill = document.getElementById('demo-robots');
+		if (isFilterUrl()) {
+			if (!meta) { meta = document.createElement('meta'); meta.name = 'robots'; document.head.appendChild(meta); }
+			meta.content = 'noindex, follow';
+		} else if (meta) {
+			meta.remove();
+		}
+		if (pill) {
+			pill.textContent = isFilterUrl() ? TEXT.robotsNo : TEXT.robotsIndex;
+			pill.classList.toggle('is-warn', isFilterUrl());
+		}
+	}
+	['pushState', 'replaceState'].forEach(function (method) {
+		var original = window.history[method];
+		window.history[method] = function () {
+			var result;
+			try {
+				result = original.apply(window.history, arguments);
+			} catch (error) {
+				// Some browsers refuse history changes on file:// pages; the demo keeps working.
+				if (window.console) { window.console.info('[demo] history.' + method + ' is not available here:', error.message); }
+			}
+			updateRobots();
+			return result;
+		};
+	});
+	window.addEventListener('popstate', updateRobots);
+
+	/* ------------------------------------------------------- page markup */
+
+	function demoUrl(changes) {
+		var url = new URL(window.location.href);
+		[STATE_KEY, 'e-page-' + LOOP_ID, 'paged', 'product_cat'].forEach(function (key) { url.searchParams.delete(key); });
+		Object.keys(changes).forEach(function (key) {
+			if (changes[key] === null) { url.searchParams.delete(key); } else { url.searchParams.set(key, changes[key]); }
+		});
+		return url.href;
+	}
+	function segment(label, key, options, current, defaultValue) {
+		return '<div class="demo-seg"><span class="demo-seg__label">' + esc(label) + '</span>' + options.map(function (option) {
+			var value = option[0];
+			var change = {};
+			change[key] = value === defaultValue ? null : value;
+			return '<a class="demo-seg__opt" href="' + esc(demoUrl(change)) + '" aria-current="' + (value === current) + '">' + esc(option[1]) + '</a>';
+		}).join('') + '</div>';
+	}
+
+	function renderHead(base) {
+		var head = document.getElementById('demo-head');
+		var files = '<code>assets/css/afe-filter.css</code>، <code>assets/js/afe-filter.js</code>، <code>assets/js/afe-enhancements.js</code>';
+		if (LANG === 'en') { files = files.replace(/،/g, ','); }
+		head.innerHTML =
+			'<h1>' + esc(TEXT.title) + '</h1>' +
+			'<p>' + fill(esc(TEXT.lead), { files: files }) + '</p>' +
+			'<div class="demo-controls">' +
+				segment(TEXT.pagination, 'pagination', PAGINATIONS.map(function (p) { return [p, TEXT[p]]; }), PAGINATION, 'numbers') +
+				segment(TEXT.mode, 'mode', [['panel', TEXT.panel], ['inline', TEXT.inline]], MODE, 'panel') +
+				segment(TEXT.apply, 'apply', [['auto', TEXT.auto], ['manual', TEXT.manual]], AUTO_APPLY ? 'auto' : 'manual', 'auto') +
+				segment(TEXT.lang, 'lang', [['fa', 'فارسی'], ['en', 'English']], LANG, 'fa') +
+				'<label class="demo-check"><input type="checkbox" id="demo-rest"> ' + esc(TEXT.restBlocked) + '</label>' +
+				'<label class="demo-check"><input type="checkbox" id="demo-expired"> ' + esc(TEXT.expired) + '</label>' +
+			'</div>' +
+			'<div class="demo-status">' +
+				'<span class="demo-pill" id="demo-robots"></span>' +
+				(base ? '<span class="demo-archive">' + esc(fill(TEXT.archive, { name: name(CAT_BY_SLUG[base]) })) + ' <a href="' + esc(categoryUrl('')) + '">' + esc(TEXT.backToShop) + '</a></span>' : '') +
+			'</div>' +
+			'<ul class="demo-tips">' + TEXT.tips.map(function (tip) { return '<li>' + esc(tip) + '</li>'; }).join('') + '</ul>';
+
+		document.getElementById('demo-rest').addEventListener('change', function (event) {
+			flags.restBlocked = event.target.checked;
+			// The plugin remembers a failed REST route until the next page load.
+			if (!flags.restBlocked && window.AFEFilter) { window.AFEFilter.Filter.restUnavailable = false; }
+		});
+		document.getElementById('demo-expired').addEventListener('change', function (event) {
+			flags.expired = event.target.checked;
+		});
+	}
+
+	// AFE_Widget::render() with the demo's settings.
+	function renderWidget(base) {
+		var w = TEXT.w;
+		var counts = facetCounts(emptyQuery(base));
+		var taxonomies = ['product_cat', 'pa_color', 'pa_size', 'pa_material'];
+		var config = {
+			stateKey: STATE_KEY,
+			saveUrl: true,
+			optionsLimit: 6,
+			buttonAttributes: ['pa_size'],
+			swatches: ATTRIBUTES.pa_color.terms.map(function (term) { return { taxonomy: 'pa_color', slug: term.slug, color: term.hex }; }),
+			labels: w.labels,
+			ajax: AJAX_PATH,
+			mode: MODE,
+			target: '',
+			categoryTaxonomy: 'product_cat',
+			legacyPageLimit: 20,
+			loadErrorText: w.loadError,
+			requestErrorText: w.requestError,
+			autoApply: AUTO_APPLY,
+			closeOnApply: false,
+			resultsTemplate: w.results,
+			emptyText: w.empty,
+			elsewhereText: w.elsewhere,
+			categories: CATS.length,
+			taxonomies: taxonomies,
+			defaultSort: 'menu_order',
+			price: { min: PRICE_MIN, max: PRICE_MAX, step: PRICE_STEP }
+		};
+		var termCount = function (taxonomy, id) {
+			return '<span class="afe__term-count" data-tax="' + taxonomy + '" data-term="' + id + '">' + esc(num((counts[taxonomy] || {})[id] || 0)) + '</span>';
+		};
+		var catItem = function (slug, label, url, active) {
+			return '<a href="' + esc(url) + '" class="afe__cat' + (active ? ' is-active' : '') + '" data-afe-cat="' + esc(slug) + '" aria-current="' + active + '">' + esc(label) + '</a>';
+		};
+
+		var html = '<div class="afe afe--' + MODE + (MODE === 'panel' ? ' is-collapsed' : '') + '" data-settings="' + esc(JSON.stringify(config)) + '" data-afe-root>';
+
+		html += '<nav class="afe__cats" aria-label="' + esc(w.navLabel) + '">' + catItem('', w.all, categoryUrl(''), true);
+		CATS.forEach(function (cat) { html += catItem(cat.slug, name(cat), categoryUrl(cat.slug), false); });
+		html += '</nav>';
+
+		html += '<div class="afe__bar"><div class="afe__bar-start"><p class="afe__count">' +
+			fill(esc(w.results), { shown: '<b>' + num(0) + '</b>', total: '<b>' + num(0) + '</b>' }) +
+			'</p></div><div class="afe__bar-end">' +
+			'<label class="afe__sort"><span class="afe__sort-label">' + esc(w.sortLabel) + '</span><select class="afe__sort-input" aria-label="' + esc(w.sortLabel) + '">' +
+			Object.keys(w.sorts).map(function (key) { return '<option value="' + key + '"' + (key === 'menu_order' ? ' selected' : '') + '>' + esc(w.sorts[key]) + '</option>'; }).join('') +
+			'</select></label>';
+		if (MODE === 'panel') {
+			html += '<button type="button" class="afe__toggle" aria-expanded="false"><span class="afe__toggle-icon" aria-hidden="true">' +
+				'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>' +
+				'</span><span class="afe__toggle-text">' + esc(w.filters) + '</span></button>';
+		}
+		html += '</div></div>';
+
+		html += '<div class="afe__panel" id="afe-panel-' + FILTER_ID + '"><div class="afe__panel-inner">';
+
+		Object.keys(ATTRIBUTES).forEach(function (taxonomy) {
+			var terms = ATTRIBUTES[taxonomy].terms.filter(function (term) { return counts[taxonomy][term.id]; });
+			html += '<div class="afe__group" data-afe-group="attribute" data-taxonomy="' + taxonomy + '"><h4 class="afe__group-title">' + esc(name(ATTRIBUTES[taxonomy])) + '</h4><div class="afe__options">' +
+				terms.map(function (term) {
+					return '<label class="afe__option"><input type="checkbox" value="' + term.slug + '" data-term="' + term.id + '" data-afe-attr="' + taxonomy + '"><span class="afe__option-label">' + esc(name(term)) + '</span>' + termCount(taxonomy, term.id) + '</label>';
+				}).join('') + '</div></div>';
+		});
+
+		html += '<div class="afe__group" data-afe-group="price"><h4 class="afe__group-title">' + esc(fill(w.priceTitle, { currency: TEXT.currency })) + '</h4>' +
+			'<div class="afe__price" data-afe-price data-min="' + PRICE_MIN + '" data-max="' + PRICE_MAX + '" data-step="' + PRICE_STEP + '">' +
+			'<div class="afe__price-inputs"><input type="text" class="afe__price-input afe__input--min" value="' + PRICE_MIN + '" inputmode="decimal" aria-label="' + esc(w.minPrice) + '">' +
+			'<span class="afe__price-sep">' + esc(w.priceTo) + '</span>' +
+			'<input type="text" class="afe__price-input afe__input--max" value="' + PRICE_MAX + '" inputmode="decimal" aria-label="' + esc(w.maxPrice) + '"></div>' +
+			'<div class="afe__range"><span class="afe__range-track" aria-hidden="true"></span><span class="afe__range-fill" aria-hidden="true"></span>' +
+			'<input type="range" class="afe__range-input afe__range--min" min="' + PRICE_MIN + '" max="' + PRICE_MAX + '" step="' + PRICE_STEP + '" value="' + PRICE_MIN + '" aria-label="' + esc(w.minPrice) + '">' +
+			'<input type="range" class="afe__range-input afe__range--max" min="' + PRICE_MIN + '" max="' + PRICE_MAX + '" step="' + PRICE_STEP + '" value="' + PRICE_MAX + '" aria-label="' + esc(w.maxPrice) + '"></div>' +
+			'<p class="afe__price-caption">' + esc(fill(w.priceCaption, { max: num(PRICE_MAX), currency: TEXT.currency })) + '</p></div></div>';
+
+		html += '<div class="afe__group" data-afe-group="category" data-taxonomy="product_cat"><h4 class="afe__group-title">' + esc(w.catGroup) + '</h4><div class="afe__options">' +
+			CATS.filter(function (cat) { return counts.product_cat[cat.id]; }).map(function (cat) {
+				return '<label class="afe__option"><input type="checkbox" value="' + cat.slug + '" data-term="' + cat.id + '" data-afe-cat-filter><span class="afe__option-label">' + esc(name(cat)) + '</span>' + termCount('product_cat', cat.id) + '</label>';
+			}).join('') + '</div></div>';
+
+		html += '<div class="afe__group" data-afe-group="stock"><h4 class="afe__group-title">' + esc(w.stockTitle) + '</h4><div class="afe__chips">' +
+			'<button type="button" class="afe__chip is-active" data-afe-stock="">' + esc(w.stockAll) + '</button>' +
+			'<button type="button" class="afe__chip" data-afe-stock="instock">' + esc(w.stockIn) + '</button>' +
+			'<button type="button" class="afe__chip" data-afe-stock="outofstock">' + esc(w.stockOut) + '</button></div></div>';
+
+		html += '<div class="afe__group" data-afe-group="misc"><h4 class="afe__group-title">' + esc(w.misc) + '</h4><div class="afe__options">' +
+			'<label class="afe__option"><input type="checkbox" data-afe-toggle="on_sale"><span class="afe__option-label">' + esc(w.onSale) + '</span></label>' +
+			'<label class="afe__option"><input type="checkbox" data-afe-toggle="featured"><span class="afe__option-label">' + esc(w.featured) + '</span></label>' +
+			'</div></div>';
+
+		html += '</div><div class="afe__footer">' +
+			'<button type="button" class="afe__btn afe__btn-apply">' + esc(w.applyBtn) + '</button>' +
+			'<button type="button" class="afe__btn afe__btn-reset">' + esc(w.reset) + '</button>' +
+			'<p class="afe__note">' + esc(AUTO_APPLY ? w.noteAuto : w.noteManual) + '</p></div></div>';
+
+		return html + '</div>';
+	}
+
+	// The product loop as WordPress serves it, with the token AFE_Context adds.
+	function renderLoop(base) {
+		var token = storeContext(base);
+		var list = sorted(PRODUCTS.filter(function (product) { return matches(product, emptyQuery(base)); }), '');
+		var pages = Math.ceil(list.length / PER_PAGE);
+		var loadMore = PAGINATION.indexOf('load_more') === 0;
+		var page = loadMore ? 1 : Math.max(1, Math.min(Math.max(1, pages), parseInt(query.get(PAGE_PARAM), 10) || 1));
+		var cards = list.slice((page - 1) * PER_PAGE, page * PER_PAGE).map(card).join('');
+		var attrs = ' data-afe-context="' + token + '" data-afe-page="' + page + '"';
+
+		if (RENDERER === 'woocommerce') {
+			return '<div class="elementor-element elementor-widget elementor-widget-wc-archive-products" data-id="' + LOOP_ID + '"><div class="elementor-widget-container woocommerce">' +
+				'<ul class="products columns-3"' + attrs + '>' + cards + '</ul>' + wooPagination(page, pages) + '</div></div>';
+		}
+		var settings = { pagination_type: PAGINATION === 'numbers' ? 'numbers_and_prev_next' : PAGINATION };
+		return '<div class="elementor-element elementor-widget elementor-widget-loop-grid' + (pages <= 1 ? ' e-load-more-pagination-end' : '') + '" data-id="' + LOOP_ID + '" data-element_type="widget" data-widget_type="loop-grid.product" data-settings="' + esc(JSON.stringify(settings)) + '">' +
+			'<div class="elementor-widget-container"><div class="elementor-loop-container elementor-grid"' + attrs + '>' + cards + '</div>' + elementorFooter(page, pages) + '</div></div>';
+	}
+
+	var base = CAT_BY_SLUG[query.get('product_cat')] ? query.get('product_cat') : '';
+	renderHead(base);
+	document.getElementById('demo-shop').className = 'demo-shop demo-shop--' + MODE;
+	document.getElementById('demo-shop').innerHTML =
+		'<div class="e-con e-parent">' +
+			'<div class="elementor-element elementor-widget elementor-widget-afe_archive_filter" data-id="' + FILTER_ID + '" data-element_type="widget" data-widget_type="afe_archive_filter.default"><div class="elementor-widget-container">' + renderWidget(base) + '</div></div>' +
+			'<div class="demo-loop">' + renderLoop(base) + '</div>' +
+		'</div>';
+
+	var details = document.getElementById('demo-log');
+	details.innerHTML = '<summary>' + esc(TEXT.log) + '</summary><div class="demo-log__body"><p class="demo-log__note">' + esc(TEXT.logNote) + '</p><ol><li class="demo-log__empty">' + esc(TEXT.logEmpty) + '</li></ol></div>';
+	logList = details.querySelector('ol');
+	document.title = TEXT.title + ' | Archive Filter for Elementor';
+	updateRobots();
+})();
+</script>
+<script src="assets/js/afe-filter.js"></script>
+<script src="assets/js/afe-enhancements.js"></script>
+</body>
+</html>
