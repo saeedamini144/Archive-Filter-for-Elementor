@@ -3,7 +3,7 @@
  * Plugin Name:       Archive Filter for Elementor
  * Plugin URI:        https://github.com/saeedamini144/archive-filter-for-elementor
  * Description:       Elementor “Product Archive Filter” widget for WooCommerce: categories, attribute filters, price, stock status and sorting; compatible with Loop Grid, Loop Carousel and any product card layout.
- * Version:           1.1.1
+ * Version:           1.2.0
  * Author:            Saeed Amini
  * Author URI:        https://github.com/saeedamini144
  * Requires at least: 6.0
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'AFE_VERSION', '1.1.1' );
+define( 'AFE_VERSION', '1.2.0' );
 define( 'AFE_FILE', __FILE__ );
 define( 'AFE_DIR', plugin_dir_path( __FILE__ ) );
 define( 'AFE_URL', plugin_dir_url( __FILE__ ) );

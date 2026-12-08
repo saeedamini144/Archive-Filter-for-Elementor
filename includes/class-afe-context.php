@@ -34,7 +34,8 @@ class AFE_Context {
 		$query = $widget->get_query();
 		if ( ! in_array( 'product', (array) $query->get( 'post_type' ), true ) && ( empty( $query->posts ) || 'product' !== get_post_type( $query->posts[0] ) ) ) { return $html; }
 		$token = self::store( array( 'query' => $query->query_vars, 'renderer' => 'elementor', 'widget' => $widget->get_data() ) );
-		return preg_replace( '/(<div\b[^>]*\bclass=["\'][^"\']*\belementor-loop-container\b[^"\']*["\'])/', '$1 data-afe-context="' . esc_attr( $token ) . '"', $html, 1 );
+		$page = method_exists( $widget, 'get_current_page' ) ? max( 1, (int) $widget->get_current_page() ) : 1;
+		return preg_replace( '/(<div\b[^>]*\bclass=["\'][^"\']*\belementor-loop-container\b[^"\']*["\'])/', '$1 data-afe-context="' . esc_attr( $token ) . '" data-afe-page="' . $page . '"', $html, 1 );
 	}
 
 	public static function shortcode( $results, $shortcode ) {
@@ -45,17 +46,66 @@ class AFE_Context {
 	public static function woocommerce( $html ) {
 		if ( self::$rendering ) { return $html; }
 		$query = null;
-		if ( wc_get_loop_prop( 'is_shortcode' ) ) {
+		$shortcode = (bool) wc_get_loop_prop( 'is_shortcode' );
+		if ( $shortcode ) {
 			$query = self::$shortcode;
 			self::$shortcode = null;
 		} elseif ( empty( wc_get_loop_prop( 'name' ) ) && ( is_shop() || is_product_taxonomy() || is_search() ) ) {
 			$query = $GLOBALS['wp_query']->query_vars;
 		}
 		if ( ! $query ) { return $html; }
-		$token = self::store( array( 'query' => $query, 'renderer' => 'woocommerce', 'columns' => wc_get_loop_prop( 'columns', 4 ) ) );
-		return preg_replace( '/<ul\b/', '<ul data-afe-context="' . esc_attr( $token ) . '"', $html, 1 );
+		$token = self::store( array( 'query' => $query, 'renderer' => 'woocommerce', 'columns' => wc_get_loop_prop( 'columns', 4 ), 'paginate' => (bool) wc_get_loop_prop( 'is_paginated', true ), 'shortcode' => $shortcode ) );
+		$page = max( 1, (int) wc_get_loop_prop( 'current_page', 1 ) );
+		return preg_replace( '/<ul\b/', '<ul data-afe-context="' . esc_attr( $token ) . '" data-afe-page="' . $page . '"', $html, 1 );
 	}
 
+	/**
+	 * Products per page, read from the product loop's own query.
+	 *
+	 * @param array $context Stored loop context.
+	 * @return int
+	 */
+	public static function per_page( $context ) {
+		$query = (array) ( $context['query'] ?? array() );
+		$per_page = (int) ( $query['posts_per_page'] ?? 0 );
+		if ( ! empty( $query['nopaging'] ) || -1 === $per_page ) {
+			return AFE_Query::MAX_PER_PAGE;
+		}
+		if ( $per_page < 1 ) {
+			$per_page = (int) get_option( 'posts_per_page', 10 );
+		}
+		return max( 1, min( AFE_Query::MAX_PER_PAGE, $per_page ) );
+	}
+
+	/**
+	 * The page holding the loop, without its paging arguments, so pagination
+	 * rendered during AJAX points back to that page instead of admin-ajax.php.
+	 *
+	 * @return string
+	 */
+	private static function base_url() {
+		$url = wp_get_raw_referer();
+		$url = $url ? wp_validate_redirect( $url, home_url( '/' ) ) : home_url( '/' );
+		$url = preg_replace( '#/page/\d+/?(?=$|[?\#])#', '/', $url );
+		$args = array();
+		wp_parse_str( (string) wp_parse_url( $url, PHP_URL_QUERY ), $args );
+		$remove = array( 'paged', 'page', 'product-page' );
+		foreach ( array_keys( $args ) as $key ) {
+			if ( 0 === strpos( (string) $key, 'e-page-' ) ) {
+				$remove[] = $key;
+			}
+		}
+		return remove_query_arg( $remove, $url );
+	}
+
+	/**
+	 * Render one page of products together with the loop's own pagination.
+	 *
+	 * @param array $context  Stored loop context.
+	 * @param array $data     Query result (ids, total, page, pages).
+	 * @param int   $per_page Products per page.
+	 * @return array { html: string, pagination: string }
+	 */
 	public static function render( $context, $data, $per_page ) {
 		$saved = array();
 		foreach ( array( 'post', 'product', 'wp_query', 'woocommerce_loop', 'id', 'authordata', 'currentday', 'currentmonth', 'page', 'pages', 'multipage', 'more', 'numpages' ) as $key ) { $saved[ $key ] = $GLOBALS[ $key ] ?? null; }
@@ -64,10 +114,26 @@ class AFE_Context {
 		ob_start();
 		$override = null;
 		$visibility = null;
+		$pagination = '';
+		$base = self::base_url();
+		$page_link = static function ( $result, $pagenum = 1 ) use ( $base ) {
+			return $pagenum > 1 ? add_query_arg( 'paged', (int) $pagenum, $base ) : $base;
+		};
+		add_filter( 'get_pagenum_link', $page_link, PHP_INT_MAX, 2 );
+		$page_key = null;
+		$saved_page = null;
+		// Load posts, meta and terms for the whole page in a few queries instead of several per product.
+		if ( $data['ids'] ) {
+			_prime_post_caches( $data['ids'], true, true );
+		}
 		try {
 			if ( 'elementor' === $context['renderer'] ) {
 				$widget = \Elementor\Plugin::instance()->elements_manager->create_element_instance( $context['widget'] );
 				if ( ! $widget ) { throw new RuntimeException( 'Loop widget is unavailable.' ); }
+				// The loop's pagination reads its current page from the request.
+				$page_key = 'e-page-' . $widget->get_id();
+				$saved_page = array_key_exists( $page_key, $_GET ) ? $_GET[ $page_key ] : null; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+				$_GET[ $page_key ] = (string) $data['page'];
 				$override = static function ( $query, $current_widget ) use ( $widget, $data, $per_page ) {
 					if ( $current_widget !== $widget ) { return; }
 					$query->posts = array_map( 'get_post', $data['ids'] );
@@ -90,9 +156,26 @@ class AFE_Context {
 					$GLOBALS['product'] = wc_get_product( $id );
 					wc_get_template_part( 'content', 'product' );
 				}
+				if ( ! empty( $context['paginate'] ) && $data['pages'] > 1 ) {
+					ob_start();
+					wc_get_template(
+						'loop/pagination.php',
+						array(
+							'total'   => $data['pages'],
+							'current' => $data['page'],
+							'base'    => esc_url_raw( add_query_arg( empty( $context['shortcode'] ) ? 'paged' : 'product-page', '%#%', $base ) ),
+							'format'  => '',
+						)
+					);
+					$pagination = ob_get_clean();
+				}
 			}
-			return ob_get_clean();
+			return array( 'html' => ob_get_clean(), 'pagination' => $pagination );
 		} finally {
+			remove_filter( 'get_pagenum_link', $page_link, PHP_INT_MAX );
+			if ( $page_key ) {
+				if ( null === $saved_page ) { unset( $_GET[ $page_key ] ); } else { $_GET[ $page_key ] = $saved_page; }
+			}
 			if ( $override ) { remove_action( 'elementor/query/query_results', $override, PHP_INT_MAX ); }
 			if ( $visibility ) { remove_filter( 'woocommerce_product_is_visible', $visibility, PHP_INT_MAX ); }
 			while ( ob_get_level() > $level ) { ob_end_clean(); }

@@ -62,6 +62,22 @@
 	color: #fff;
 }
 
+/* Category items are links: keep theme and Elementor kit link styles (color, underline) off them.
+ * These selectors stay weaker than the widget's own Style controls. */
+.afe a.afe__cat,
+.afe a.afe__cat:visited,
+.afe a.afe__cat:hover,
+.afe a.afe__cat:focus {
+	color: var(--afe-ink);
+	text-decoration: none;
+}
+
+.afe a.afe__cat.is-active,
+.afe a.afe__cat.is-active:hover,
+.afe a.afe__cat.is-active:focus {
+	color: #fff;
+}
+
 .afe__cat-count {
 	font-size: 0.72em;
 	opacity: 0.6;
@@ -733,11 +749,8 @@
 .afe__active:empty { display: none; }
 .afe__active-chip { font: inherit; font-size: 12px; border: 1px solid var(--afe-line); border-radius: 999px; padding: 7px 12px; background: var(--afe-surface); color: var(--afe-ink); cursor: pointer; }
 .afe__active-chip:hover { border-color: var(--afe-accent); }
-.afe__pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; padding: 24px 0; }
-.afe__pager:empty { display: none; }
-.afe__pager button, .afe-empty button { font: inherit; font-size: 14px; border: 1px solid #e7e1d4; border-radius: 10px; padding: 10px 24px; background: #fff; color: #2f332c; cursor: pointer; }
+.afe-empty button { font: inherit; font-size: 14px; border: 1px solid #e7e1d4; border-radius: 10px; padding: 10px 24px; background: #fff; color: #2f332c; cursor: pointer; }
 .afe-empty button { margin: 8px; }
-.afe__pager button:disabled { opacity: .5; cursor: wait; }
 .afe-products--loading { opacity: .4; transition: opacity .2s; }
 .afe__loading { padding: 16px 0; color: #6b6f66; font-size: 13px; }
 .afe__skeletons { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 18px; }
@@ -759,6 +772,6 @@
 .afe__mobile-dialog .afe__panel-close { display: block; flex-shrink: 0; text-align: start; font: inherit; font-weight: 700; padding: 18px; border: 0; border-bottom: 1px solid var(--afe-line); background: var(--afe-surface); color: var(--afe-ink); cursor: pointer; }
 .afe__mobile-dialog .afe__panel-inner { overflow-y: auto; overscroll-behavior: contain; flex: 1 1 auto; min-height: 0; grid-template-columns: minmax(0,1fr) !important; }
 .afe__mobile-dialog .afe__footer { flex: 0 0 auto; background: var(--afe-surface); padding-bottom: max(14px,env(safe-area-inset-bottom)); }
-.afe__active-chip:focus-visible, .afe__option-more:focus-visible, .afe__pager button:focus-visible { outline: 2px solid #4a5140; outline-offset: 3px; }
+.afe__active-chip:focus-visible, .afe__option-more:focus-visible { outline: 2px solid #4a5140; outline-offset: 3px; }
 @media (max-width: 767px) { .afe__skeletons { gap: 10px; } .afe__skeleton { height: 65px; } }
 @media (prefers-reduced-motion: reduce) { .afe__skeleton { animation: none; } .afe__panel { transition: none; } }

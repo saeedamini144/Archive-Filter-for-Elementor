@@ -1,21 +1,27 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: Archive Filter for Elementor 1.1.1\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
-"X-Domain: archive-filter-for-elementor\n"
-"Language: fa_IR\n"
+"Project-Id-Version: Archive Filter for Elementor 1.1.1
+"
+"MIME-Version: 1.0
+"
+"Content-Type: text/plain; charset=UTF-8
+"
+"Content-Transfer-Encoding: 8bit
+"
+"Plural-Forms: nplurals=2; plural=(n > 1);
+"
+"X-Domain: archive-filter-for-elementor
+"
+"
+"
+"Language: fa_IR
+"
 
 msgid "The “Product Archive Filter” widget requires the Elementor plugin to be installed and active."
 msgstr "برای استفاده از ویجت «فیلتر آرشیو محصولات» باید افزونه المنتور نصب و فعال باشد."
 
 msgid "The “Product Archive Filter” widget requires the WooCommerce plugin to be installed and active."
 msgstr "برای استفاده از ویجت «فیلتر آرشیو محصولات» باید افزونه ووکامرس نصب و فعال باشد."
-
-msgid "The filter session has expired. Please refresh the page."
-msgstr "نشست فیلتر منقضی شده است. صفحه را تازه‌سازی کنید."
 
 msgid "Please refresh the page to load products."
 msgstr "برای دریافت محصولات، صفحه را تازه‌سازی کنید."
@@ -77,20 +83,11 @@ msgstr "با هر تغییر در گزینه‌ها، فیلترها بدون ن
 msgid "Close panel after applying"
 msgstr "بستن پنل بعد از اعمال"
 
-msgid "User Experience & Pagination"
-msgstr "تجربه کاربری و صفحه‌بندی"
-
-msgid "Products per page"
-msgstr "محصولات هر صفحه"
-
-msgid "Pagination"
-msgstr "صفحه‌بندی"
+msgid "User Experience"
+msgstr "تجربه کاربری"
 
 msgid "Show more"
 msgstr "نمایش بیشتر"
-
-msgid "Previous / next page"
-msgstr "صفحه قبل و بعد"
 
 msgid "Save filters in the page URL"
 msgstr "ذخیره فیلترها در آدرس صفحه"
@@ -539,12 +536,6 @@ msgstr "جست‌وجوی گزینه‌ها…"
 msgid "Show less"
 msgstr "نمایش کمتر"
 
-msgid "Previous page"
-msgstr "صفحه قبل"
-
-msgid "Next page"
-msgstr "صفحه بعد"
-
 msgid "Close filters"
 msgstr "بستن فیلترها"
 
@@ -553,21 +544,6 @@ msgstr "نمایش {count} محصول"
 
 msgid "Remove price limit"
 msgstr "حذف محدودیت قیمت"
-
-#. translators: {selector} is the CSS selector entered in the widget settings.
-msgid "The selector \"{selector}\" is not a valid CSS selector."
-msgstr "انتخابگر «{selector}» یک انتخابگر CSS معتبر نیست."
-
-#. translators: {selector} is the CSS selector entered in the widget settings.
-msgid "No element matches the product cards selector \"{selector}\". The filter is using the automatically detected product loop instead. Fix or clear the selector in Connection & Behavior."
-msgstr "هیچ عنصری با انتخابگر کارت‌های محصول «{selector}» پیدا نشد. فیلتر به‌جای آن از لوپ محصولی که خودکار پیدا شد استفاده می‌کند. انتخابگر را در بخش «اتصال و رفتار» اصلاح یا پاک کنید."
-
-#. translators: {selector} is the CSS selector entered in the widget settings.
-msgid "No element matches the product cards selector \"{selector}\", and no product loop was found automatically. The filter will not work until this is fixed in Connection & Behavior."
-msgstr "هیچ عنصری با انتخابگر کارت‌های محصول «{selector}» پیدا نشد و لوپ محصولی هم به‌صورت خودکار پیدا نشد. تا این مورد در بخش «اتصال و رفتار» اصلاح نشود، فیلتر کار نمی‌کند."
-
-msgid "No product loop was found on this page. Add a Loop Grid or products widget, or enter the product cards selector in Connection & Behavior."
-msgstr "هیچ لوپ محصولی در این صفحه پیدا نشد. یک ویجت Loop Grid یا محصولات اضافه کنید، یا انتخابگر کارت‌های محصول را در بخش «اتصال و رفتار» وارد کنید."
 
 msgid "Products did not finish loading. Please apply the filters again."
 msgstr "بارگذاری محصولات کامل نشد. دوباره اعمال فیلتر را بزنید."
@@ -580,6 +556,18 @@ msgstr "حداقل قیمت"
 
 msgid "Maximum price"
 msgstr "حداکثر قیمت"
+
+msgid "The selector \"{selector}\" is not a valid CSS selector."
+msgstr "سلکتور «{selector}» یک سلکتور CSS معتبر نیست."
+
+msgid "No element matches the product cards selector \"{selector}\". The filter is using the automatically detected product loop instead. Fix or clear the selector in Connection & Behavior."
+msgstr "هیچ عنصری با انتخابگر کارت‌های محصول «{selector}» مطابقت ندارد. فیلتر به‌جای آن از لوپ محصولاتی که خودکار پیدا شده استفاده می‌کند. سلکتور را در بخش «اتصال و رفتار» اصلاح یا پاک کنید."
+
+msgid "No element matches the product cards selector \"{selector}\", and no product loop was found automatically. The filter will not work until this is fixed in Connection & Behavior."
+msgstr "هیچ عنصری با انتخابگر کارت‌های محصول «{selector}» مطابقت ندارد و هیچ لوپ محصولی هم به‌صورت خودکار پیدا نشد. تا این مورد در بخش «اتصال و رفتار» اصلاح نشود، فیلتر کار نمی‌کند."
+
+msgid "No product loop was found on this page. Add a Loop Grid or products widget, or enter the product cards selector in Connection & Behavior."
+msgstr "هیچ لوپ محصولی در این صفحه پیدا نشد. یک Loop Grid یا ویجت محصولات اضافه کنید، یا انتخابگر کارت‌های محصول را در بخش «اتصال و رفتار» وارد کنید."
 
 msgid "Elementor “Product Archive Filter” widget for WooCommerce: categories, attribute filters, price, stock status and sorting; compatible with Loop Grid, Loop Carousel and any product card layout."
 msgstr "ویجت المنتوری «فیلتر آرشیو محصولات» برای ووکامرس: دسته‌بندی‌ها، فیلتر ویژگی‌ها، قیمت، موجودی و مرتب‌سازی؛ سازگار با Loop Grid، Loop Carousel و هر نمایش کارت محصول."

@@ -201,9 +201,7 @@ class AFE_Widget extends Widget_Base {
 	}
 
 	private function section_experience() {
-		$this->start_controls_section( 'section_experience', array( 'label' => __( 'User Experience & Pagination', 'archive-filter-for-elementor' ) ) );
-		$this->add_control( 'products_per_page', array( 'label' => __( 'Products per page', 'archive-filter-for-elementor' ), 'type' => Controls_Manager::NUMBER, 'default' => 12, 'min' => 1, 'max' => 48 ) );
-		$this->add_control( 'pagination_style', array( 'label' => __( 'Pagination', 'archive-filter-for-elementor' ), 'type' => Controls_Manager::SELECT, 'default' => 'more', 'options' => array( 'more' => __( 'Show more', 'archive-filter-for-elementor' ), 'pages' => __( 'Previous / next page', 'archive-filter-for-elementor' ) ) ) );
+		$this->start_controls_section( 'section_experience', array( 'label' => __( 'User Experience', 'archive-filter-for-elementor' ) ) );
 		$this->add_control( 'save_url', array( 'label' => __( 'Save filters in the page URL', 'archive-filter-for-elementor' ), 'type' => Controls_Manager::SWITCHER, 'default' => 'yes' ) );
 		$this->add_control( 'options_limit', array( 'label' => __( 'Options before “Show more”', 'archive-filter-for-elementor' ), 'type' => Controls_Manager::NUMBER, 'default' => 6, 'min' => 3, 'max' => 30 ) );
 		$this->add_control( 'button_attributes', array( 'label' => __( 'Attributes shown as buttons', 'archive-filter-for-elementor' ), 'type' => Controls_Manager::SELECT2, 'multiple' => true, 'options' => AFE_Query::attribute_taxonomies() ) );
@@ -1908,8 +1906,6 @@ class AFE_Widget extends Widget_Base {
 		$config = array(
 			'stateKey' => 'afe_' . $this->get_id(),
 			'saveUrl' => ! isset( $settings['save_url'] ) || 'yes' === $settings['save_url'],
-			'perPage' => max( 1, min( 48, (int) ( $settings['products_per_page'] ?? 12 ) ) ),
-			'paginationStyle' => $settings['pagination_style'] ?? 'more',
 			'optionsLimit' => max( 3, (int) ( $settings['options_limit'] ?? 6 ) ),
 			'buttonAttributes' => (array) ( $settings['button_attributes'] ?? array() ),
 			'swatches' => (array) ( $settings['attribute_swatches'] ?? array() ),
@@ -1921,8 +1917,6 @@ class AFE_Widget extends Widget_Base {
 				'search' => __( 'Search options…', 'archive-filter-for-elementor' ),
 				'more' => __( 'Show more', 'archive-filter-for-elementor' ),
 				'less' => __( 'Show less', 'archive-filter-for-elementor' ),
-				'previous' => __( 'Previous page', 'archive-filter-for-elementor' ),
-				'next' => __( 'Next page', 'archive-filter-for-elementor' ),
 				'close' => __( 'Close filters', 'archive-filter-for-elementor' ),
 				'apply' => __( 'Show {count} products', 'archive-filter-for-elementor' ),
 				'removePrice' => __( 'Remove price limit', 'archive-filter-for-elementor' ),
@@ -1935,10 +1929,11 @@ class AFE_Widget extends Widget_Base {
 				'targetNone' => __( 'No product loop was found on this page. Add a Loop Grid or products widget, or enter the product cards selector in Connection & Behavior.', 'archive-filter-for-elementor' ),
 			),
 			'ajax'            => admin_url( 'admin-ajax.php' ),
-			'nonce'           => wp_create_nonce( 'afe_filter' ),
 			'mode'            => $mode,
 			'target'          => isset( $settings['loop_selector'] ) ? $settings['loop_selector'] : '',
 			'categoryTaxonomy' => $taxonomy,
+			/** Pages downloaded at most in compatibility mode (loops without server-side support). */
+			'legacyPageLimit' => max( 1, (int) apply_filters( 'afe_legacy_page_limit', 20 ) ),
 			'loadErrorText'   => __( 'Products did not finish loading. Please apply the filters again.', 'archive-filter-for-elementor' ),
 			'requestErrorText' => __( 'Loading results failed. Please try again.', 'archive-filter-for-elementor' ),
 			'autoApply'       => isset( $settings['auto_apply'] ) && 'yes' === $settings['auto_apply'],
@@ -2022,20 +2017,44 @@ class AFE_Widget extends Widget_Base {
 		$all_label  = isset( $settings['cat_all_label'] ) ? $settings['cat_all_label'] : __( 'All', 'archive-filter-for-elementor' );
 		$show_count = isset( $settings['cat_show_count'] ) && 'yes' === $settings['cat_show_count'];
 		?>
-		<div class="afe__cats" role="tablist">
-			<button type="button" class="afe__cat is-active" data-afe-cat="" role="tab" aria-selected="true">
-				<?php echo esc_html( $all_label ); ?>
-			</button>
+		<?php // Real links keep the category pages crawlable; the script filters in place on a normal click. ?>
+		<nav class="afe__cats" aria-label="<?php esc_attr_e( 'Product categories', 'archive-filter-for-elementor' ); ?>">
+			<?php $this->render_category_item( '', $all_label, function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : '', true ); ?>
 			<?php foreach ( $categories as $term ) : ?>
-				<button type="button" class="afe__cat" data-afe-cat="<?php echo esc_attr( $term->slug ); ?>" role="tab" aria-selected="false">
-					<?php echo esc_html( $term->name ); ?>
-					<?php if ( $show_count ) : ?>
-						<span class="afe__cat-count"><?php echo esc_html( number_format_i18n( (int) $term->count ) ); ?></span>
-					<?php endif; ?>
-				</button>
+				<?php
+				$link = get_term_link( $term );
+				$this->render_category_item( $term->slug, $term->name, is_wp_error( $link ) ? '' : $link, false, $show_count ? (int) $term->count : null );
+				?>
 			<?php endforeach; ?>
-		</div>
+		</nav>
 		<?php
+	}
+
+	/**
+	 * One item of the category bar: a link when the category has a URL.
+	 *
+	 * @param string   $slug   Term slug, empty for "all".
+	 * @param string   $label  Visible text.
+	 * @param string   $url    Category URL.
+	 * @param bool     $active Whether the item starts active.
+	 * @param int|null $count  Product count to show, if any.
+	 */
+	private function render_category_item( $slug, $label, $url, $active, $count = null ) {
+		$attributes = sprintf(
+			'class="afe__cat%1$s" data-afe-cat="%2$s" aria-current="%3$s"',
+			$active ? ' is-active' : '',
+			esc_attr( $slug ),
+			$active ? 'true' : 'false'
+		);
+		$content = esc_html( $label );
+		if ( null !== $count ) {
+			$content .= ' <span class="afe__cat-count">' . esc_html( number_format_i18n( $count ) ) . '</span>';
+		}
+		if ( $url ) {
+			printf( '<a href="%1$s" %2$s>%3$s</a>', esc_url( $url ), $attributes, $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		} else {
+			printf( '<button type="button" %1$s>%2$s</button>', $attributes, $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		}
 	}
 
 	/**

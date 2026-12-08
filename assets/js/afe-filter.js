@@ -445,6 +445,13 @@
 			var tab = el.closest('.afe__cat');
 
 			if (tab) {
+				// Category items are real links: let modified clicks open the category page.
+				if (tab.tagName === 'A') {
+					if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+						return;
+					}
+					event.preventDefault();
+				}
 				self.selectCategory(tab);
 
 				return;
@@ -555,7 +562,7 @@
 		Array.prototype.forEach.call(tabs, function (item) {
 			var active = item === tab;
 			item.classList.toggle('is-active', active);
-			item.setAttribute('aria-selected', active ? 'true' : 'false');
+			item.setAttribute('aria-current', active ? 'true' : 'false');
 		});
 
 		this.state.cat = tab.getAttribute('data-afe-cat') || '';
@@ -783,7 +790,7 @@
 		Array.prototype.forEach.call(this.root.querySelectorAll('.afe__cat'), function (tab, index) {
 			var active = index === 0;
 			tab.classList.toggle('is-active', active);
-			tab.setAttribute('aria-selected', active ? 'true' : 'false');
+			tab.setAttribute('aria-current', active ? 'true' : 'false');
 		});
 		this.state.onSale = false;
 		this.state.featured = false;
@@ -955,10 +962,22 @@
 			discover(this.target, window.location.href);
 		}
 
+		// Compatibility mode downloads whole archive pages: cap it so a large catalog cannot trigger dozens of requests.
+		var limit = Math.max(1, parseInt(this.cfg.legacyPageLimit, 10) || 20);
+		var fetched = 0;
+
 		function next() {
 			if (!urls.length) {
 				return Promise.resolve();
 			}
+			if (fetched >= limit) {
+				self.pagesTruncated = true;
+				if (window.console && console.warn) {
+					console.warn('Archive Filter for Elementor: compatibility mode stopped after ' + limit + ' extra pages. Use a Loop Grid or WooCommerce products loop for full server-side filtering.');
+				}
+				return Promise.resolve();
+			}
+			fetched += 1;
 			var url = urls.shift();
 			return window.fetch(url, { credentials: 'same-origin' })
 				.then(function (response) {
@@ -1055,7 +1074,6 @@
 			var settings = window.AFE_DATA || {};
 
 			body.append('action', 'afe_filter_products');
-			body.append('nonce', self.cfg.nonce || settings.nonce || '');
 			body.append('category', self.state.cat || '');
 			body.append('category_taxonomy', self.cfg.categoryTaxonomy || 'product_cat');
 			body.append('scope_ids', JSON.stringify(self.items.map(function (item) { return item.id; })));
@@ -1153,7 +1171,8 @@
 		}
 
 		if (this.empty) {
-			var elsewhere = shown === 0 && (data.total || 0) > 0;
+			// With a capped download, matches may sit on pages that were not fetched.
+			var elsewhere = shown === 0 && ((data.total || 0) > 0 || !!this.pagesTruncated);
 
 			this.empty.textContent = elsewhere && this.cfg.elsewhereText ? this.cfg.elsewhereText : (this.cfg.emptyText || '');
 			this.empty.classList.toggle('is-visible', shown === 0);
@@ -1294,5 +1313,5 @@
 
 	window.setTimeout(hookElementor, 500);
 
-	window.AFEFilter = { boot: boot, Filter: Filter, formatNumber: formatNumber };
+	window.AFEFilter = { boot: boot, Filter: Filter, formatNumber: formatNumber, toNumber: toNumber };
 })();

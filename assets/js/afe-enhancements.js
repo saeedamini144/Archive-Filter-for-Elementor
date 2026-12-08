@@ -15,9 +15,19 @@
 		return node;
 	}
 	var number = window.AFEFilter.formatNumber;
+	var toNumber = window.AFEFilter.toNumber;
+	// Pagination rendered by the product loop itself (Elementor Loop Grid or WooCommerce).
+	var PAGE_LINKS = 'a.page-numbers, .elementor-pagination a, .woocommerce-pagination a';
+	var LOAD_MORE = '.e-loop__load-more .elementor-button, .e-load-more-anchor ~ .elementor-button-wrapper .elementor-button';
+	var LOOP_FOOTER = '.e-load-more-spinner, .e-load-more-anchor, .e-loop__load-more, .elementor-button-wrapper, .e-load-more-message, .elementor-pagination';
 	function mobile() { return window.matchMedia('(max-width: 767px)').matches; }
+	function siblingsAfter(node, selector) {
+		var found = [];
+		for (var next = node.nextElementSibling; next; next = next.nextElementSibling) { if (next.matches(selector)) { found.push(next); } }
+		return found;
+	}
 	proto.label = function (key) {
-		return (this.cfg.labels || {})[key] || ({clear: 'Clear all filters', remove: 'Remove', price: 'Price', loading: 'Loading products…', search: 'Search options…', more: 'Show more', less: 'Show less', previous: 'Previous page', next: 'Next page', close: 'Close filters', apply: 'Show {count} products', removePrice: 'Remove price limit'})[key];
+		return (this.cfg.labels || {})[key] || ({clear: 'Clear all filters', remove: 'Remove', price: 'Price', loading: 'Loading products…', search: 'Search options…', more: 'Show more', less: 'Show less', close: 'Close filters', apply: 'Show {count} products', removePrice: 'Remove price limit'})[key];
 	};
 
 	proto.init = function () {
@@ -27,10 +37,13 @@
 	proto.upgrade = function () {
 		if (this.enhanced) { return; }
 		this.enhanced = true;
-		this.contextToken = this.target && (this.target.getAttribute('data-afe-context') || (this.target.querySelector('[data-afe-context]') || {}).getAttribute?.('data-afe-context'));
+		var contextNode = this.target && (this.target.matches('[data-afe-context]') ? this.target : this.target.querySelector('[data-afe-context]'));
+		this.contextToken = contextNode ? contextNode.getAttribute('data-afe-context') : '';
+		// The page the product loop itself is showing (e.g. /page/3/ or ?e-page-…=3).
+		this.nativePage = Math.max(1, parseInt(contextNode && contextNode.getAttribute('data-afe-page'), 10) || 1);
 		this.defaults = copy(this.state);
 		this.appliedState = copy(this.state);
-		this.page = 1;
+		this.page = this.nativePage;
 		this.previewId = 0;
 		this.active = element('div', 'afe__active');
 		this.active.setAttribute('aria-label', this.label('remove'));
@@ -55,9 +68,7 @@
 			for (var i = 0; i < 3; i++) { skeletons.appendChild(element('div', 'afe__skeleton')); }
 			this.loading.appendChild(skeletons);
 			this.target.before(this.loading);
-			this.pager = element('nav', 'afe__pager');
-			this.pager.setAttribute('aria-label', this.label('next'));
-			this.target.after(this.pager);
+			if (this.contextToken) { this.installPagination(); }
 			if (this.empty) {
 				this.empty.setAttribute('role', 'status');
 				this.empty.addEventListener('click', function (event) {
@@ -77,23 +88,166 @@
 			this.readUrl();
 		}
 		this.renderActive();
-		// Fetch initial totals and honor shared links without preloading archive pages.
-		if (this.contextToken || this.hasUrlState) { this.initialRequest = this.submit(false, {page: this.page, history: false}); }
+		// Shared links are rendered with their filters; otherwise keep the loop's own page and only fetch totals.
+		if (this.hasUrlState) { this.initialRequest = this.submit(false, {page: this.page, history: false}); }
+		else if (this.contextToken) {
+			// Fetch totals right away only when they are visible on load; otherwise wait for the visitor.
+			var visibleTotal = /\{total\}/.test(this.cfg.resultsTemplate || '') && this.root.querySelector('.afe__count');
+			var visibleCounts = this.mode === 'inline' && this.root.querySelector('.afe__term-count');
+			if (visibleTotal || visibleCounts) { this.initialRequest = this.refreshTotals(); }
+			else { this.deferTotals(); }
+		}
+	};
+	// One request on the first sign of interest (hover, touch, keyboard focus) instead of one per page view.
+	proto.deferTotals = function () {
+		var self = this;
+		var events = ['pointerenter', 'pointerdown', 'focusin'];
+		function start() {
+			events.forEach(function (name) { self.root.removeEventListener(name, start); });
+			if (self.appliedTotal === undefined && !self.initialRequest) { self.initialRequest = self.refreshTotals(); }
+		}
+		events.forEach(function (name) { self.root.addEventListener(name, start, {passive: true}); });
 	};
 
 	proto.setBusy = function (busy) {
+		this.busy = busy;
 		if (this.target) {
 			this.target.setAttribute('aria-busy', busy ? 'true' : 'false');
 			this.target.classList.toggle('afe-products--loading', busy);
 		}
 		if (this.loading) { this.loading.hidden = !busy; }
-		if (this.pager) { nodes(this.pager, 'button').forEach(function (button) { button.disabled = busy; }); }
+		var widget = this.target && this.target.closest('.elementor-widget');
+		if (widget) { widget.classList.toggle('e-load-more-pagination-loading', busy); }
+	};
+	// Counts and totals for the page as rendered by the loop, without touching its products.
+	proto.refreshTotals = function () {
+		var self = this;
+		return this.request(this.body(this.state, this.page, true)).then(function (data) {
+			if (self.appliedTotal !== undefined) { return; }
+			self.pages = data.pages;
+			self.appliedCounts = copy(data.counts || {});
+			self.appliedTotal = data.total;
+			self.updateCounts(data.counts || {});
+			self.updateResults(self.items.length, data.total);
+			self.updateApply(data.total);
+			self.updateEmpty(data.total);
+		}).catch(function () {});
+	};
+
+	/* ---------- The product loop's own pagination ---------- */
+
+	proto.paginationType = function () {
+		var widget = this.target.closest('.elementor-widget');
+		try { return (JSON.parse(widget && widget.getAttribute('data-settings') || '{}') || {}).pagination_type || ''; } catch (_) { return ''; }
+	};
+	proto.loopContainer = function () {
+		return this.target.matches('.elementor-loop-container') ? this.target : this.target.querySelector('.elementor-loop-container') || this.target.closest('.elementor-loop-container');
+	};
+	proto.installPagination = function () {
+		var self = this;
+		this.pagerScope = this.paginationScope(this.target) || this.target.parentElement;
+		var anchor = this.pagerScope && this.pagerScope.querySelector('.e-load-more-anchor');
+		this.pages = anchor ? Math.max(1, parseInt(anchor.getAttribute('data-max-page'), 10) || 1) : this.pages;
+		if (!this.pagerScope) { return; }
+		// Capture phase: runs before the loop's own handlers, which would load pages without the filters.
+		this.pagerScope.addEventListener('click', function (event) {
+			var control = event.target.closest(PAGE_LINKS + ', ' + LOAD_MORE);
+			if (!control || !self.pagerScope.contains(control) || self.target.contains(control)) { return; }
+			var loadMore = control.matches(LOAD_MORE);
+			// Let modified clicks open the link in a new tab.
+			if (!loadMore && (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) { return; }
+			event.preventDefault();
+			event.stopImmediatePropagation();
+			if (self.busy) { return; }
+			if (loadMore) { self.loadMore(); return; }
+			var page = self.linkPage(control);
+			if (page && page !== self.page) { self.goToPage(page); }
+		}, true);
+		if (this.paginationType() === 'load_more_infinite_scroll' && anchor) {
+			// Detach Elementor's own infinite-scroll observer by swapping in an identical anchor.
+			anchor.replaceWith(anchor.cloneNode(true));
+			this.observeAnchor();
+		}
+	};
+	proto.linkPage = function (link) {
+		// Previous/next are relative to the page on screen.
+		if (link.classList.contains('next')) { return this.page + 1; }
+		if (link.classList.contains('prev')) { return Math.max(1, this.page - 1); }
+		if (link.dataset.afePage) { return parseInt(link.dataset.afePage, 10); }
+		var href = link.getAttribute('href') || '';
+		var match = href.match(/[?&](?:paged|page|product-page|e-page-[^=&#]+)=(\d+)/) || href.match(/\/page\/(\d+)\/?(?:[?#]|$)/);
+		if (match) { return parseInt(match[1], 10); }
+		var text = toNumber(link.textContent);
+		return text && text > 0 ? Math.round(text) : 1;
+	};
+	proto.goToPage = function (page) {
+		var self = this;
+		this.state = copy(this.appliedState);
+		this.restoreControls();
+		return this.submit(false, {page: page}).then(function () {
+			var top = self.target.getBoundingClientRect().top;
+			if (top < 0) { self.target.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+		});
+	};
+	proto.loadMore = function () {
+		if (this.busy || !this.pages || this.page >= this.pages) { return; }
+		this.state = copy(this.appliedState);
+		this.restoreControls();
+		return this.submit(false, {page: this.page + 1, append: true});
+	};
+	proto.observeAnchor = function () {
+		if (this.anchorObserver) { this.anchorObserver.disconnect(); }
+		if (!window.IntersectionObserver || this.paginationType() !== 'load_more_infinite_scroll') { return; }
+		var loop = this.loopContainer();
+		var anchor = loop && siblingsAfter(loop, '.e-load-more-anchor')[0];
+		if (!anchor) { return; }
+		var self = this;
+		this.anchorObserver = new IntersectionObserver(function (entries) {
+			if (entries.some(function (entry) { return entry.isIntersecting; })) { self.loadMore(); }
+		});
+		this.anchorObserver.observe(anchor);
+	};
+	// Swap the loop's pagination for the one rendered with the filtered results.
+	proto.syncPagination = function (parsed, data) {
+		var scope = this.pagerScope;
+		if (!scope) { return; }
+		if (data.renderer === 'elementor') {
+			var live = this.loopContainer();
+			var fresh = parsed.querySelector('.elementor-loop-container');
+			if (!live || !fresh) { return; }
+			siblingsAfter(live, LOOP_FOOTER).forEach(function (node) { node.remove(); });
+			var after = live;
+			siblingsAfter(fresh, LOOP_FOOTER).forEach(function (node) {
+				var copyNode = document.importNode(node, true);
+				after.after(copyNode);
+				after = copyNode;
+			});
+			var widget = live.closest('.elementor-widget');
+			if (widget) { widget.classList.toggle('e-load-more-pagination-end', data.page >= data.pages); }
+		} else {
+			var current = nodes(scope, '.woocommerce-pagination').filter(function (node) { return !this.target.contains(node); }, this)[0];
+			var replacement = data.pagination ? new DOMParser().parseFromString(data.pagination, 'text/html').querySelector('.woocommerce-pagination') : null;
+			replacement = replacement && document.importNode(replacement, true);
+			if (current && replacement) { current.replaceWith(replacement); }
+			else if (current) { current.remove(); }
+			else if (replacement) { var list = this.target.matches('.products') ? this.target : this.target.querySelector('.products') || this.target; list.after(replacement); }
+		}
+		this.observeAnchor();
+	};
+	// Links keep working when opened in a new tab: they carry the filters and the page.
+	proto.rewritePageLinks = function () {
+		if (!this.pagerScope) { return; }
+		var self = this;
+		nodes(this.pagerScope, PAGE_LINKS).forEach(function (link) {
+			if (self.target.contains(link)) { return; }
+			var page = self.linkPage(link);
+			link.dataset.afePage = String(page);
+			if (self.urlKey) { link.setAttribute('href', self.stateUrl(self.appliedState, page)); }
+		});
 	};
 	proto.body = function (state, page, preview) {
 		var body = new URLSearchParams();
-		var data = window.AFE_DATA || {};
 		body.set('action', 'afe_filter_products');
-		body.set('nonce', this.cfg.nonce || data.nonce || '');
 		body.set('context', this.contextToken);
 		body.set('category_taxonomy', this.cfg.categoryTaxonomy || 'product_cat');
 		body.set('category', state.cat || '');
@@ -107,24 +261,45 @@
 		body.set('featured', state.featured ? '1' : '');
 		body.set('orderby', state.sort || '');
 		body.set('page', page || 1);
-		body.set('per_page', this.cfg.perPage || 12);
 		if (preview) { body.set('preview', '1'); }
 		return body;
 	};
+	proto.unwrap = function (response, payload) {
+		if (!response.ok || !payload?.success || !payload.data) {
+			var error = new Error(payload?.data?.message || this.cfg.requestErrorText || 'Loading products failed. Please try again.');
+			error.afeUserMessage = true;
+			throw error;
+		}
+		return payload.data;
+	};
+	// Cacheable GET on the REST route; admin-ajax when REST is disabled, blocked or broken on this site.
 	proto.request = function (body, signal) {
+		var self = this;
+		var data = window.AFE_DATA || {};
+		if (!data.restUrl || Filter.restUnavailable) { return this.requestAjax(body, signal); }
+		var params = new URLSearchParams(body);
+		params.delete('action');
+		// `context` has a meaning of its own in the WordPress REST API.
+		params.set('token', params.get('context') || '');
+		params.delete('context');
+		var url = data.restUrl + (data.restUrl.indexOf('?') === -1 ? '?' : '&') + params.toString();
+		var headers = {Accept: 'application/json'};
+		if (data.restNonce) { headers['X-WP-Nonce'] = data.restNonce; }
+		return window.fetch(url, {method: 'GET', credentials: 'same-origin', signal: signal, headers: headers}).then(function (response) {
+			return response.json().catch(function () { return null; }).then(function (payload) {
+				if (payload && typeof payload.success === 'boolean') { return self.unwrap(response, payload); }
+				Filter.restUnavailable = true;
+				return self.requestAjax(body, signal);
+			});
+		});
+	};
+	proto.requestAjax = function (body, signal) {
 		var self = this;
 		return window.fetch(this.cfg.ajax || (window.AFE_DATA || {}).ajaxUrl, {
 			method: 'POST', credentials: 'same-origin', signal: signal,
 			headers: {'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'}, body: body.toString()
 		}).then(function (response) {
-			return response.json().then(function (payload) {
-				if (!response.ok || !payload?.success || !payload.data) {
-					var error = new Error(payload?.data?.message || self.cfg.requestErrorText || 'Loading products failed. Please try again.');
-					error.afeUserMessage = true;
-					throw error;
-				}
-				return payload.data;
-			});
+			return response.json().then(function (payload) { return self.unwrap(response, payload); });
 		});
 	};
 	proto.submit = function (closePanel, options) {
@@ -150,17 +325,17 @@
 		return this.request(this.body(submitted, page), this.requestController?.signal).then(function (data) {
 			if (requestId !== self.requestId) { return; }
 			self.renderPage(data, !!options.append);
-			self.page = data.page;
 			self.appliedState = submitted;
+			self.rewritePageLinks();
 			self.appliedCounts = copy(data.counts || {});
 			self.appliedTotal = data.total;
 			self.updateCounts(data.counts || {});
 			self.updateResults(self.items.length, data.total);
 			self.renderActive();
-			self.renderPager(data);
 			self.updateApply(data.total);
 			self.updateEmpty(data.total);
-			if (options.history !== false) { self.writeUrl(submitted); }
+			// "Load more" adds to the current page, like the loop's own button: the address stays the same.
+			if (options.history !== false && !options.append) { self.writeUrl(submitted); }
 			if (closePanel && (self.mobileOpen || self.cfg.closeOnApply)) { self.commitOnClose = true; self.closePanel(); self.commitOnClose = false; }
 			self.fireUpdate();
 		}).catch(function (error) {
@@ -196,28 +371,9 @@
 			added.forEach(function (card) { [card].concat(nodes(card, '.elementor-element')).forEach(function (node) { handlers.runReadyTrigger(window.jQuery(node)); }); });
 		}
 		this.target.classList.toggle('afe-target--empty', !data.total);
-		var nativePager = this.paginationScope(this.target);
-		if (nativePager) { nodes(nativePager, '.elementor-pagination, .woocommerce-pagination, .e-load-more-anchor, .e-load-more-anchor ~ .elementor-button-wrapper, .e-load-more-message').forEach(function (node) { node.hidden = true; node.classList.add('afe-native-pagination-hidden'); }); }
-	};
-	proto.renderPager = function (data) {
-		if (!this.pager) { return; }
-		this.pager.replaceChildren();
-		if (data.pages <= 1) { return; }
-		var self = this;
-		function button(text, page, append) {
-			var node = element('button', 'afe__btn afe__btn-reset', text);
-			node.addEventListener('click', function () { self.state = copy(self.appliedState); self.submit(false, {page: page, append: append}); });
-			self.pager.appendChild(node);
-		}
-		if (this.cfg.paginationStyle === 'pages') {
-			if (data.page > 1) { button(this.label('previous'), data.page - 1); }
-			this.pager.appendChild(element('span', '', number(data.page) + ' / ' + number(data.pages)));
-			if (data.page < data.pages) { button(this.label('next'), data.page + 1); }
-		} else {
-			// A shared link may start directly on a later page.
-			if (data.page > 1 && this.items.length <= (this.cfg.perPage || 12)) { button(this.label('previous'), data.page - 1); }
-			if (data.page < data.pages) { button(this.label('more'), data.page + 1, true); }
-		}
+		this.page = data.page;
+		this.pages = data.pages;
+		this.syncPagination(parsed, data);
 	};
 
 	proto.renderActive = function () {
@@ -265,7 +421,7 @@
 		nodes(this.root, '[data-afe-attr]').forEach(function (input) { input.checked = (state.attrs[input.dataset.afeAttr] || []).includes(input.value); });
 		nodes(this.root, '[data-afe-cat-filter]').forEach(function (input) { input.checked = state.cats.includes(input.value); });
 		nodes(this.root, '[data-afe-toggle]').forEach(function (input) { input.checked = !!state[input.dataset.afeToggle === 'on_sale' ? 'onSale' : 'featured']; });
-		nodes(this.root, '[data-afe-cat]').forEach(function (node) { var active = node.dataset.afeCat === state.cat; node.classList.toggle('is-active', active); node.setAttribute('aria-selected', String(active)); });
+		nodes(this.root, '[data-afe-cat]').forEach(function (node) { var active = node.dataset.afeCat === state.cat; node.classList.toggle('is-active', active); node.setAttribute('aria-current', String(active)); });
 		nodes(this.root, '[data-afe-stock]').forEach(function (node) { node.classList.toggle('is-active', node.dataset.afeStock === state.stock); });
 		if (this.sortInput) { this.sortInput.value = state.sort; }
 		if (this.rangeMin) {
@@ -304,7 +460,7 @@
 		this.state = copy(this.defaults);
 		var raw = new URL(window.location.href).searchParams.get(this.urlKey);
 		this.hasUrlState = !!raw;
-		this.page = 1;
+		this.page = this.nativePage || 1;
 		if (raw) {
 			try {
 				var saved = JSON.parse(raw);
@@ -330,16 +486,20 @@
 		}
 		this.restoreControls();
 	};
-	proto.writeUrl = function (state) {
-		if (!this.urlKey || this.suppressUrl) { return; }
+	proto.stateUrl = function (state, page) {
 		var url = new URL(window.location.href);
 		var saved = copy(state);
 		Object.keys(saved.attrs).forEach(function (key) { if (!saved.attrs[key].length) { delete saved.attrs[key]; } });
-		saved.page = this.page || 1;
-		var defaultState = copy(this.defaults); defaultState.page = 1;
+		saved.page = page || 1;
+		var defaultState = copy(this.defaults); defaultState.page = this.nativePage || 1;
 		if (JSON.stringify(saved) === JSON.stringify(defaultState)) { url.searchParams.delete(this.urlKey); }
 		else { url.searchParams.set(this.urlKey, JSON.stringify(saved)); }
-		if (url.href !== window.location.href) { window.history.pushState(null, '', url.href); }
+		return url.href;
+	};
+	proto.writeUrl = function (state) {
+		if (!this.urlKey || this.suppressUrl) { return; }
+		var href = this.stateUrl(state, this.page || 1);
+		if (href !== window.location.href) { window.history.pushState(null, '', href); }
 	};
 
 	proto.decorateOptions = function () {

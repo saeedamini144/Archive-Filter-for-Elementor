@@ -13,6 +13,11 @@ defined( 'ABSPATH' ) || exit;
 class AFE_Query {
 
 	/**
+	 * Upper bound for products rendered in one request (loops set to show all products).
+	 */
+	const MAX_PER_PAGE = 500;
+
+	/**
 	 * Available WooCommerce attribute taxonomies (pa_*) with their labels.
 	 *
 	 * @return array<string,string>
@@ -114,7 +119,7 @@ class AFE_Query {
 		$params['scope_ids'] = null;
 		$params['base_args'] = $context['query'];
 		$page = max( 1, absint( $page ) );
-		$per_page = max( 1, min( 48, absint( $per_page ) ) );
+		$per_page = max( 1, min( self::MAX_PER_PAGE, absint( $per_page ) ) );
 		$version = get_option( 'afe_cache_version', '' );
 		$tax_address = WC()->customer ? WC()->customer->get_taxable_address() : array();
 		$identity = apply_filters( 'afe_query_cache_identity', array( $version, get_current_user_id(), get_locale(), get_woocommerce_currency(), $tax_address, get_option( 'woocommerce_tax_display_shop' ), wc_prices_include_tax(), WC()->customer ? WC()->customer->get_is_vat_exempt() : false ), $params );
@@ -161,9 +166,16 @@ class AFE_Query {
 		return $data;
 	}
 
-	/** Disjunctive facets: a group's own selections do not erase its alternatives. */
+	/**
+	 * Disjunctive facets: a group's own selections do not erase its alternatives.
+	 * Taxonomies that share the same conditions are counted together, in one query.
+	 *
+	 * @param array      $params      Filter parameters.
+	 * @param array|null $matched_ids Product IDs already matched for $params, if known.
+	 * @return array<string,array<string,int>>
+	 */
 	private static function facet_counts( $params, $matched_ids = null ) {
-		$counts = array();
+		$groups = array();
 		foreach ( self::count_taxonomies( $params ) as $taxonomy ) {
 			$facet = $params;
 			unset( $facet['attributes'][ $taxonomy ] );
@@ -171,16 +183,64 @@ class AFE_Query {
 				$facet['category'] = '';
 				$facet['categories'] = array();
 			}
-			if ( $facet === $params ) {
-				if ( null === $matched_ids ) { $matched_ids = self::matched_ids( $params ); }
-				$ids = $matched_ids;
-			} else { $ids = self::matched_ids( $facet ); }
-			$map = self::term_counts( $ids, array( $taxonomy ) );
-			$counts[ $taxonomy ] = $map[ $taxonomy ];
+			$key = md5( wp_json_encode( $facet ) );
+			if ( ! isset( $groups[ $key ] ) ) {
+				$groups[ $key ] = array( 'facet' => $facet, 'taxonomies' => array() );
+			}
+			$groups[ $key ]['taxonomies'][] = $taxonomy;
+		}
+		$counts = array();
+		foreach ( $groups as $group ) {
+			$source = ( null !== $matched_ids && $group['facet'] === $params ) ? $matched_ids : self::matched_source( $group['facet'] );
+			$counts = array_merge( $counts, self::term_counts( $source, $group['taxonomies'] ) );
 		}
 		return $counts;
 	}
 
+	/**
+	 * The matching products as an SQL subquery, so counting never moves the
+	 * whole ID list through PHP. Falls back to an ID list when SQL is not usable.
+	 *
+	 * @param array $params Filter parameters.
+	 * @return string|array<int> SQL selecting product IDs, or the IDs.
+	 */
+	private static function matched_source( $params ) {
+		$params = self::defaults( $params );
+		// An offset is applied after the query (see matched_ids()); SQL cannot express it here.
+		if ( ! empty( $params['base_args']['offset'] ) ) {
+			return self::matched_ids( $params );
+		}
+		$args = self::arguments( $params );
+		if ( null === $args ) {
+			return array();
+		}
+		// Order is irrelevant for counting; dropping it also drops the ordering joins.
+		unset( $args['afe_ordering'], $args['order'] );
+		$args['orderby'] = 'none';
+
+		$query   = new WP_Query();
+		$sql     = '';
+		$capture = static function ( $posts, $current ) use ( $query, &$sql ) {
+			if ( $current === $query ) {
+				$sql = $current->request;
+				return array();
+			}
+			return $posts;
+		};
+		add_filter( 'posts_pre_query', $capture, PHP_INT_MAX, 2 );
+		try {
+			$query->query( $args );
+		} finally {
+			remove_filter( 'posts_pre_query', $capture, PHP_INT_MAX );
+		}
+
+		// Search engines (ElasticPress and the like) may replace the SQL: use real IDs then.
+		$sql = trim( (string) $sql );
+		if ( ! preg_match( '/^SELECT\s/i', $sql ) || preg_match( '/\bLIMIT\b/i', $sql ) ) {
+			return self::matched_ids( $params );
+		}
+		return $sql;
+	}
 	/**
 	 * Product IDs matching every active filter.
 	 *
@@ -512,45 +572,81 @@ class AFE_Query {
 
 	/**
 	 * Count matched products per term, for the live counters shown in the panel.
+	 * One aggregate query for flat taxonomies; for hierarchical ones a product
+	 * also counts once for every ancestor of its terms.
 	 *
-	 * @param array<int>       $ids        Matched product IDs.
-	 * @param array<string>    $taxonomies Taxonomies to count.
+	 * @param string|array<int> $source     SQL selecting product IDs, or the IDs.
+	 * @param array<string>     $taxonomies Taxonomies to count.
 	 * @return array<string,array<string,int>>
 	 */
-	private static function term_counts( $ids, $taxonomies ) {
+	private static function term_counts( $source, $taxonomies ) {
+		global $wpdb;
+
 		$counts = array();
 		foreach ( $taxonomies as $taxonomy ) {
 			$counts[ $taxonomy ] = array();
 		}
 
-		if ( ! $ids || ! $taxonomies ) {
+		if ( ! $taxonomies || ( is_array( $source ) && ! $source ) || '' === $source ) {
 			return $counts;
 		}
 
-		$terms = wp_get_object_terms( $ids, $taxonomies, array( 'fields' => 'all_with_object_id' ) );
-
-		if ( is_wp_error( $terms ) ) {
-			return $counts;
-		}
-
-		$seen = array();
-		foreach ( $terms as $term ) {
-			$taxonomy = $term->taxonomy;
-			$term_id  = (string) $term->term_id;
-
-			if ( ! isset( $counts[ $taxonomy ] ) ) {
-				$counts[ $taxonomy ] = array();
-			}
-
-			$term_ids = array( $term_id );
-			if ( is_taxonomy_hierarchical( $taxonomy ) ) { $term_ids = array_merge( $term_ids, get_ancestors( (int) $term_id, $taxonomy, 'taxonomy' ) ); }
-			foreach ( $term_ids as $count_id ) {
-				$object_id = $term->object_id;
-				if ( isset( $seen[ $taxonomy ][ $count_id ][ $object_id ] ) ) { continue; }
-				$seen[ $taxonomy ][ $count_id ][ $object_id ] = true;
-				$counts[ $taxonomy ][ $count_id ] = ( $counts[ $taxonomy ][ $count_id ] ?? 0 ) + 1;
+		$objects = is_array( $source ) ? implode( ',', array_map( 'intval', $source ) ) : $source;
+		$flat    = array();
+		$tree    = array();
+		foreach ( $taxonomies as $taxonomy ) {
+			if ( is_taxonomy_hierarchical( $taxonomy ) ) {
+				$tree[] = $taxonomy;
+			} else {
+				$flat[] = $taxonomy;
 			}
 		}
+		$in = static function ( $list ) use ( $wpdb ) {
+			return implode( ',', array_map( static function ( $taxonomy ) use ( $wpdb ) { return $wpdb->prepare( '%s', $taxonomy ); }, $list ) );
+		};
+
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- taxonomies are prepared above; $objects is integers or SQL built by WP_Query.
+		if ( $flat ) {
+			$rows = $wpdb->get_results(
+				"SELECT tt.taxonomy, tt.term_id, COUNT(DISTINCT tr.object_id) AS total
+				   FROM {$wpdb->term_relationships} tr
+				   INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+				  WHERE tt.taxonomy IN (" . $in( $flat ) . ")
+				    AND tr.object_id IN ( {$objects} )
+				  GROUP BY tt.term_taxonomy_id",
+				ARRAY_N
+			);
+			foreach ( (array) $rows as $row ) {
+				$counts[ $row[0] ][ (string) $row[1] ] = (int) $row[2];
+			}
+		}
+
+		if ( $tree ) {
+			$rows = $wpdb->get_results(
+				"SELECT tt.taxonomy, tt.term_id, tr.object_id
+				   FROM {$wpdb->term_relationships} tr
+				   INNER JOIN {$wpdb->term_taxonomy} tt ON tt.term_taxonomy_id = tr.term_taxonomy_id
+				  WHERE tt.taxonomy IN (" . $in( $tree ) . ")
+				    AND tr.object_id IN ( {$objects} )",
+				ARRAY_N
+			);
+			$ancestors = array();
+			$seen      = array();
+			foreach ( (array) $rows as $row ) {
+				list( $taxonomy, $term_id, $object_id ) = $row;
+				if ( ! isset( $ancestors[ $taxonomy ][ $term_id ] ) ) {
+					$ancestors[ $taxonomy ][ $term_id ] = array_merge( array( (int) $term_id ), get_ancestors( (int) $term_id, $taxonomy, 'taxonomy' ) );
+				}
+				foreach ( $ancestors[ $taxonomy ][ $term_id ] as $count_id ) {
+					if ( isset( $seen[ $taxonomy ][ $count_id ][ $object_id ] ) ) {
+						continue;
+					}
+					$seen[ $taxonomy ][ $count_id ][ $object_id ] = true;
+					$counts[ $taxonomy ][ (string) $count_id ] = ( $counts[ $taxonomy ][ (string) $count_id ] ?? 0 ) + 1;
+				}
+			}
+		}
+		// phpcs:enable
 
 		return $counts;
 	}
