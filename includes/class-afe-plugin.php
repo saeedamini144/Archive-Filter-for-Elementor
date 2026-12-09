@@ -27,6 +27,13 @@ final class AFE_Plugin {
 	private $assets_registered = false;
 
 	/**
+	 * Absolute path of the stylesheet registered as afe-filter.
+	 *
+	 * @var string
+	 */
+	private $css_file = '';
+
+	/**
 	 * Get the single instance.
 	 *
 	 * @return AFE_Plugin
@@ -53,6 +60,7 @@ final class AFE_Plugin {
 		add_action( 'wp_enqueue_scripts', array( $this, 'register_assets' ), 1 );
 		add_action( 'elementor/frontend/after_register_styles', array( $this, 'register_assets' ) );
 		add_action( 'elementor/frontend/after_register_scripts', array( $this, 'register_assets' ) );
+		add_filter( 'style_loader_tag', array( $this, 'inline_style_tag' ), 10, 4 );
 
 		// Filter states shared as links must not be indexed as separate pages.
 		add_filter( 'wp_robots', array( $this, 'robots_for_filter_urls' ) );
@@ -131,7 +139,7 @@ final class AFE_Plugin {
 			'in_footer' => true,
 			'strategy'  => 'defer',
 		);
-		list( $css, $css_version )         = $this->asset( 'assets/css/afe-filter', 'css' );
+		list( $css, $css_version, $this->css_file ) = $this->asset( 'assets/css/afe-filter', 'css' );
 		list( $filter, $filter_version )   = $this->asset( 'assets/js/afe-filter', 'js' );
 		list( $extras, $extras_version )   = $this->asset( 'assets/js/afe-enhancements', 'js' );
 		wp_register_style( 'afe-filter', $css, array(), $css_version );
@@ -149,6 +157,37 @@ final class AFE_Plugin {
 				'restNonce' => is_user_logged_in() ? wp_create_nonce( 'wp_rest' ) : '',
 			)
 		);
+	}
+
+	/**
+	 * Print the stylesheet inline instead of as a <link>: it is small (about 3 KB gzipped),
+	 * and a separate render-blocking request costs far more (a full round trip before first paint)
+	 * than the bytes it saves. Only pages that use the widget get it, as Elementor enqueues it per page.
+	 * Return false from the `afe_inline_css` filter to keep the <link>.
+	 *
+	 * @param string $tag    The <link> tag.
+	 * @param string $handle Style handle.
+	 * @param string $href   Stylesheet URL.
+	 * @param string $media  Media attribute.
+	 * @return string
+	 */
+	public function inline_style_tag( $tag, $handle, $href, $media ) {
+		if ( 'afe-filter' !== $handle || is_admin() || ! apply_filters( 'afe_inline_css', true ) ) {
+			return $tag;
+		}
+
+		if ( '' === $this->css_file || ! is_readable( $this->css_file ) ) {
+			return $tag;
+		}
+
+		$css = file_get_contents( $this->css_file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		if ( false === $css || '' === trim( $css ) || false !== stripos( $css, '</style' ) ) {
+			return $tag;
+		}
+
+		$media = ( $media && 'all' !== $media ) ? sprintf( ' media="%s"', esc_attr( $media ) ) : '';
+
+		return sprintf( "<style id=\"%s-css\"%s>%s</style>\n", esc_attr( $handle ), $media, $css );
 	}
 
 	/**
@@ -195,7 +234,7 @@ final class AFE_Plugin {
 	 *
 	 * @param string $path Path without extension, relative to the plugin.
 	 * @param string $ext  Extension.
-	 * @return array{0:string,1:string}
+	 * @return array{0:string,1:string,2:string} URL, version, absolute path.
 	 */
 	private function asset( $path, $ext ) {
 		$file = $path . '.' . $ext;
@@ -204,7 +243,7 @@ final class AFE_Plugin {
 			$file = $min;
 		}
 		// The file time busts browser caches whenever the file changes, even without a version bump.
-		return array( AFE_URL . $file, AFE_VERSION . '.' . (int) filemtime( AFE_DIR . $file ) );
+		return array( AFE_URL . $file, AFE_VERSION . '.' . (int) filemtime( AFE_DIR . $file ), AFE_DIR . $file );
 	}
 
 	/**
